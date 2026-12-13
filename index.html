@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0F2247">
+<title>KMB Timetable Viewer · Kolej MARA Banting</title>
+<link rel="manifest" href="manifest.webmanifest?v=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Timetable">
+<meta name="description" content="Kolej MARA Banting timetable viewer — your aSc timetable as a calendar, on your computer or phone.">
+<link rel="icon" type="image/png" href="favicon.png?v=1">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=1">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Kolej MARA Banting">
+<meta property="og:url" content="https://kmb-digital.github.io/kmb-timetable-viewer/">
+<meta property="og:title" content="KMB Timetable Viewer">
+<meta property="og:description" content="Your aSc timetable as a daily, weekly and monthly calendar — T1 and T2 by date, on your phone or computer.">
+<meta property="og:image" content="https://kmb-digital.github.io/kmb-timetable-viewer/thumb.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="KMB Timetable Viewer — Kolej MARA Banting">
+<meta property="og:locale" content="en_MY">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="KMB Timetable Viewer">
+<meta name="twitter:description" content="Your timetable as a calendar — T1 and T2 by date, on your phone or computer.">
+<meta name="twitter:image" content="https://kmb-digital.github.io/kmb-timetable-viewer/thumb.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kmb.css?v=1">
+</head>
+<body>
+<div class="app">
+  <aside class="side" aria-label="Navigation">
+    <div class="brand">
+      <div class="mark" aria-hidden="true"><img src="logo.webp" alt=""></div>
+      <div class="brand-text"><span class="brand-name">Timetable Viewer</span><span class="brand-sub">Kolej MARA Banting</span></div>
+    </div>
+    <nav class="nav" data-nav></nav>
+    <div class="side-foot">
+      <div class="who" data-who></div>
+      <button class="sbtn" type="button" data-install hidden>Install on this device</button>
+      <a class="sbtn" href="admin.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Import PDF</a>
+      <div class="legal">Read from the aSc timetable PDF. T1/T2 follow the week automatically.</div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <div class="mtop">
+      <div class="mark" aria-hidden="true"><img src="logo.webp" alt=""></div>
+      <div class="brand-text"><span class="brand-name">Timetable Viewer</span><span class="brand-sub">Kolej MARA Banting</span></div>
+      <button class="sbtn" type="button" data-change>Change</button>
+    </div>
+
+    <header class="top">
+      <div class="ttl"><h1 data-title>Loading…</h1><div class="sub" data-subtitle></div></div>
+      <div class="ctl" data-ctl hidden>
+        <select class="pick" data-pick aria-label="Select"></select>
+        <div class="seg" role="group" aria-label="Time range">
+          <button class="ib" type="button" data-pm="0" aria-pressed="true">Morning</button>
+          <button class="ib" type="button" data-pm="1" aria-pressed="false">Full day</button>
+        </div>
+        <div class="seg" role="group" aria-label="Timetable" data-force hidden>
+          <button class="ib" type="button" data-fk="date" aria-pressed="true">By date</button>
+          <button class="ib" type="button" data-fk="T1" aria-pressed="false">T1</button>
+          <button class="ib" type="button" data-fk="T2" aria-pressed="false">T2</button>
+        </div>
+        <button class="btn desk-only" type="button" data-print><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M8 14h8v7H8z"/></svg>Print / PDF</button>
+      </div>
+    </header>
+
+    <main class="content" data-content>
+      <div class="loading"><div class="spin"></div>Loading timetable…</div>
+    </main>
+    <footer class="credit">
+      <img src="logo.webp" alt="Kolej MARA Banting">
+      <span>Developed by</span>
+      <b>Digitalisation in Teaching &amp; Learning Unit</b>
+    </footer>
+  </div>
+</div>
+<nav class="bnav" data-bnav></nav>
+<div class="toast" data-toast></div>
+
+<script src="config.js?v=1"></script>
+<script src="view.js?v=1"></script>
+<script src="rot.js?v=1"></script>
+<script>
+{
+const V = window.KMBV, esc = V.esc, q = s => document.querySelector(s);
+const API = (window.KMBJ_CONFIG && window.KMBJ_CONFIG.API) || '';
+const mem = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+const toast = m => { const t = q('[data-toast]'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 2800); };
+const IC = {
+  guru: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>',
+  kelas: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M7 9v5c0 1.7 2.2 3 5 3s5-1.3 5-3V9"/></svg>',
+  bilik: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v16"/><path d="M2 21h20M14 12h.01"/></svg>'
+};
+const LBL = { guru: 'Teachers', kelas: 'Classes', bilik: 'Rooms' };
+const MQ = matchMedia('(max-width:720px)');
+let P = null, mode = 'guru', sel = '', pm = false, pq = '', cursor = new Date(), view = mem.get('kmbv.view') || (MQ.matches ? 'day' : 'week');
+
+const TKS = () => ['T1', 'T2'].filter(k => P[k]);
+const V0 = () => P.T1;   // nama guru/kelas sama dalam T1 & T2
+let force = 'date';
+function tkOf(date) { if (force !== 'date' && P[force]) return force; const r = window.KMBJ.weekType(P.rotation, date); return r === null ? 'T1' : r.break ? r : (P[r] ? r : 'T1'); }
+function names() {
+  const T = V0();
+  if (mode === 'guru') return Object.keys(T.teachers).sort().map(n => [n, T.teachers[n] && T.teachers[n] !== n ? T.teachers[n] : '']);
+  if (mode === 'kelas') return Object.keys(T.classes).map(c => [c, `${T.classes[c].prog} ${T.classes[c].yr}`]);
+  const r = new Set(); TKS().forEach(k => P[k].lessons.forEach(l => l.rows.forEach(x => x.room && r.add(x.room)))); return [...r].sort().map(x => [x, '']);
+}
+function spec(md, who, tk) {
+  const P = window.__P[tk || 'T1'];
+  const match = r => md === 'kelas' ? r.classes.includes(who) : md === 'guru' ? r.teachers.includes(who) : r.room === who;
+  const items = []; let n = 0, mins = 0;
+  for (const l of P.lessons) {
+    const rs = l.rows.filter(match); if (!rs.length) continue;
+    n += l.codes.length; mins += l.e - l.s;
+    items.push({ d: l.d, s: l.s, e: l.e, color: V.colorOf(rs[0].subj), title: rs.map(r => r.subj).join(' · '),
+      sub: rs.map(r => md === 'kelas' ? r.teachers.join(' / ') : md === 'guru' ? r.classes.join('/') : `${r.classes.join('/')} · ${r.teachers.join(' / ')}`).join(' · '),
+      room: md !== 'bilik' ? [...new Set(rs.map(r => r.room).filter(Boolean))].join('/') : '' });
+  }
+  const fixed = [];
+  for (const f of P.fixed) if (md === 'kelas' ? f.classes.includes(who) : md === 'guru' ? (f.teachers.includes(who) || f.teachers[0] === '*') : f.room === who)
+    for (const d of f.days) fixed.push({ d, s: f.s, e: f.e, name: f.name });
+  const c = md === 'kelas' ? P.classes[who] : null, bell = c ? P.bells[c.prog + '|' + c.yr] : null;
+  const bands = bell ? bell.map(dd => dd.filter(b => b.type !== 'KELAS').map(b => ({ s: b.s, e: b.e, label: b.type === 'REHAT' ? 'Break' : b.code }))) : null;
+  const title = md === 'guru' ? (P.teachers[who] && P.teachers[who] !== who ? P.teachers[who] : who) : md === 'kelas' ? 'Class ' + who : who;
+  return { items, fixed, bands, n, mins, title, cls: c };
+}
+
+function renderNav() {
+  const nav = ['guru', 'kelas', 'bilik'].map(m => `<button class="navbtn" type="button" data-mode="${m}" ${m === mode ? 'aria-current="page"' : ''}>${IC[m]}${m === 'guru' ? 'Teachers' : m === 'kelas' ? 'Classes' : 'Rooms'}</button>`).join('');
+  q('[data-nav]').innerHTML = nav;
+  q('[data-bnav]').innerHTML = ['guru', 'kelas', 'bilik'].map(m => `<button type="button" data-mode="${m}" ${m === mode ? 'aria-current="page"' : ''}>${IC[m]}${LBL[m]}</button>`).join('');
+  const mine = mem.get('kmbv.guru.guru');
+  q('[data-who]').innerHTML = `<span class="who-l">My timetable</span><span class="who-n">${esc(mine ? (V0().teachers[mine] || mine) : 'Not chosen yet')}</span>
+    <span class="st"><i class="on"></i>Updated ${esc(new Date(P.at).toLocaleString('en-MY', { dateStyle: 'medium', timeStyle: 'short' }))}</span>`;
+}
+function renderPicker() {
+  q('[data-ctl]').hidden = true;
+  q('[data-title]').textContent = mode === 'guru' ? 'Who are you?' : mode === 'kelas' ? 'Choose a class' : 'Choose a room';
+  q('[data-subtitle]').innerHTML = `<span>${mode === 'guru' ? 'Pick your name once — this device will remember it.' : 'This device will remember your choice.'}</span>${standalone ? '' : '<button class="pill" type="button" data-install style="cursor:pointer">＋ Add to home screen</button>'}`;
+  const list = names();
+  q('[data-content]').innerHTML = `<div class="picker"><label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+    <input type="search" data-pq placeholder="Search ${mode === 'guru' ? 'name' : mode === 'kelas' ? 'class' : 'room'}…" value="${esc(pq)}" aria-label="Search"></label><div class="plist" data-plist></div></div>`;
+  const draw = () => {
+    const ql = pq.toLowerCase();
+    q('[data-plist]').innerHTML = list.filter(([v, l]) => (v + ' ' + l).toLowerCase().includes(ql)).map(([v, l]) => `<button type="button" data-p="${esc(v)}"><b>${esc(v)}</b>${l ? `<span>${esc(l)}</span>` : ''}</button>`).join('') || '<div class="empty"><b>No matches</b>Try a different spelling.</div>';
+  };
+  draw();
+  const inp = q('[data-pq]'); inp.oninput = () => { pq = inp.value; draw(); };
+  if (matchMedia('(min-width:721px)').matches) inp.focus();
+}
+function renderView() {
+  const hk0 = tkOf(V.mondayOf(cursor)), hk = hk0 && !hk0.break ? hk0 : 'T1';
+  const sp = spec(mode, sel, hk);
+  const R = date => { const r = tkOf(date); return r && r.break ? { brk: r.break } : { spec: spec(mode, sel, r), tk: P.T2 ? r : '' }; };
+  q('[data-ctl]').hidden = false;
+  q('[data-force]').hidden = !P.T2;
+  document.querySelectorAll('[data-fk]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.fk === force)));
+  q('[data-pick]').innerHTML = names().map(([v, l]) => `<option value="${esc(v)}">${esc(v + (l ? ' — ' + l : ''))}</option>`).join('');
+  q('[data-pick]').value = sel;
+  document.querySelectorAll('[data-pm]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.pm === +pm)));
+  q('[data-title]').textContent = sp.title;
+  q('[data-subtitle]').innerHTML = `${mode === 'guru' && sp.title !== sel ? `<span class="pill t">${esc(sel)}</span>` : ''}${sp.cls ? `<span class="pill t">${esc(sp.cls.prog + ' ' + sp.cls.yr)}</span>` : ''}<span class="pill">${sp.n} periods</span><span class="pill">${(sp.mins / 60).toFixed(1)} hrs/week</span>`;
+  q('[data-content]').innerHTML = V.calendarHTML(R, { view, cursor, pm, mobile: MQ.matches }) + `
+    <div class="legend desk-only">${sp.bands ? '<span><i style="background:#EEF2F8"></i>Break</span>' : ''}<span><i style="border:1px dashed #C6D0E0"></i>Fixed slot</span><span>Cards are placed at their real clock times.</span></div>`;
+}
+function render() {
+  const h = (location.hash || '').slice(1);
+  if (['guru', 'kelas', 'bilik'].includes(h)) mode = h;
+  renderNav();
+  const want = mem.get('kmbv.guru.' + mode);
+  sel = names().some(x => x[0] === want) ? want : '';
+  if (sel) renderView(); else renderPicker();
+}
+
+document.addEventListener('click', e => {
+  const m = e.target.closest('[data-mode]'); if (m) { location.hash = m.dataset.mode; return; }
+  const p = e.target.closest('[data-p]'); if (p) { mem.set('kmbv.guru.' + mode, p.dataset.p); pq = ''; render(); scrollTo(0, 0); return; }
+  const vw = e.target.closest('[data-view]'); if (vw) { view = vw.dataset.view; mem.set('kmbv.view', view); renderView(); return; }
+  const st = e.target.closest('[data-step]'); if (st) { cursor = V.stepDate(view, cursor, +st.dataset.step); renderView(); return; }
+  const gd = e.target.closest('[data-goday]'); if (gd) { cursor = new Date(gd.dataset.goday); if (!(view === 'month' && MQ.matches)) view = 'day'; renderView(); return; }
+  const fk = e.target.closest('[data-fk]'); if (fk) { force = fk.dataset.fk; renderView(); return; }
+  const t = e.target.closest('[data-pm]'); if (t) { pm = t.dataset.pm === '1'; renderView(); return; }
+  if (e.target.closest('[data-change]')) { mem.set('kmbv.guru.' + mode, ''); render(); return; }
+  if (e.target.closest('[data-print]')) {
+    const secs = TKS().map(tk => { const sp = spec(mode, sel, tk); return { title: sp.title + (P.T2 ? ' — ' + tk : ''), meta: `${sp.n} periods · ${(sp.mins / 60).toFixed(1)} hrs/week`, html: V.gridHTML(Object.assign({ pm, print: true }, sp)), note: 'Updated ' + new Date(P.at).toLocaleString('en-MY') }; });
+    V.printOut(secs[0].title, secs, toast); }
+});
+q('[data-pick]').onchange = e => { sel = e.target.value; mem.set('kmbv.guru.' + mode, sel); renderView(); };
+addEventListener('hashchange', () => P && render());
+/* install to home screen */
+let bip = null;
+const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); bip = e; document.querySelectorAll('[data-install]').forEach(b => b.hidden = false); });
+document.addEventListener('click', async e => {
+  if (!e.target.closest('[data-install]')) return;
+  if (bip) { bip.prompt(); await bip.userChoice; bip = null; return; }
+  toast(/iphone|ipad/i.test(navigator.userAgent) ? 'On iPhone: tap Share, then "Add to Home Screen"' : 'Open the browser menu (⋮), then "Install app" or "Add to Home screen"');
+});
+if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+MQ.addEventListener('change', () => P && sel && renderView());
+
+function fail(title, msg) {
+  q('[data-title]').textContent = title;
+  q('[data-subtitle]').textContent = '';
+  q('[data-content]').innerHTML = `<div class="empty"><b>${esc(title)}</b>${esc(msg)}</div>`;
+}
+(async () => {
+  try {
+    let pub = null;
+    if (API) {
+      const r = await fetch(API + '?action=jadual'); const j = await r.json();
+      if (!j.ok) throw new Error(j.error);
+      pub = j.published;
+    } else { pub = JSON.parse(mem.get('kmbv.pub') || 'null'); if (!pub) { const r = await fetch('sample.json?v=1'); pub = await r.json(); setTimeout(() => toast('Sample timetable — not yet connected to the Google Sheet'), 600); } }
+    if (!pub) return fail('Timetable not published yet', 'The timetable coordinator has not published a timetable yet. Please check again later.');
+    if (!pub.T1) pub = { T1: pub, rotation: { start: null, breaks: [] }, at: pub.at };
+    pub.at = pub.at || (pub.T1 && pub.T1.at); P = window.__P = pub; render();
+  } catch (e) { fail('Could not load the timetable', e.message || 'Check your internet connection and try again.'); }
+})();
+}
+</script>
+</body>
+</html>

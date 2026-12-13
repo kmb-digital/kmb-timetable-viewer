@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0F2247">
+<meta name="robots" content="noindex">
+<title>Import aSc PDF · KMB Timetable Viewer</title>
+<link rel="icon" type="image/png" href="favicon.png?v=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kmb.css?v=1">
+<style>
+.tslots{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
+.slot h3{display:flex;align-items:center;gap:10px}
+.slot h3 .tag{font-size:12px;font-weight:800;border-radius:8px;padding:2px 9px;background:var(--navy);color:#fff}
+.slot h3 .tag.t2{background:var(--crimson)}
+.drop{position:relative;display:flex;gap:12px;align-items:center;border:1.5px dashed var(--line2);border-radius:14px;padding:14px 16px;margin-top:10px;background:#FBFCFE;cursor:pointer;transition:border-color .15s,background .15s}
+.drop:hover,.drop.over{border-color:var(--accent);background:var(--accent-tint)}
+.drop input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.drop .ic{flex:none;width:42px;height:42px;border-radius:12px;background:var(--sand);display:grid;place-items:center;color:var(--navy)}
+.drop b{display:block;font-size:14px}.drop small{display:block;color:var(--muted);font-size:12.5px;line-height:1.35}
+.drop.done{border-style:solid;border-color:#B9E2CD;background:#F3FBF7}.drop.done .ic{background:#E3F4EC;color:var(--ok)}
+.stats{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.sacts{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center}
+.isteps{margin:0 0 18px;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;counter-reset:s}
+.isteps li{display:block;counter-increment:s;background:var(--white);border:1px solid var(--line);border-radius:14px;padding:12px 14px 12px 50px;position:relative;font-size:13px;color:var(--ink2);box-shadow:var(--shadow)}
+.isteps li::before{content:counter(s);position:absolute;left:14px;top:12px;width:26px;height:26px;border-radius:8px;background:var(--navy);color:#fff;display:grid;place-items:center;font-weight:800;font-size:13px}
+.isteps b{display:block;color:var(--ink);font-size:13.5px}
+.gt input{width:136px}
+.gt input.brk{background:#EEF2F8;font-weight:700}
+.note{font-size:12.5px;color:var(--muted);margin-top:8px}
+.rotform{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;margin-bottom:12px}
+.rotform .fld{margin:0}
+.rotform input{height:42px;border:1px solid var(--line2);border-radius:10px;padding:0 10px;font-size:14px;background:#fff}
+.wkl{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px}
+.wkl span{display:flex;justify-content:space-between;gap:8px;background:var(--white);border:1px solid var(--line);border-radius:10px;padding:7px 11px;font-size:13px}
+.wkl i{font-style:normal;font-weight:800;border-radius:6px;padding:0 7px}
+.wkl i.T1{background:var(--navy);color:#fff}.wkl i.T2{background:var(--crimson);color:#fff}.wkl i.brk{background:var(--sand);color:var(--muted)}
+.nm input{width:min(340px,60vw)}
+@media (max-width:720px){.isteps{display:none}.gt input{width:120px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side" aria-label="Navigation">
+    <div class="brand">
+      <div class="mark" aria-hidden="true"><img src="logo.webp" alt=""></div>
+      <div class="brand-text"><span class="brand-name">Timetable Viewer</span><span class="brand-sub">Import aSc PDF · KMB</span></div>
+    </div>
+    <nav class="nav" data-nav></nav>
+    <div class="side-foot">
+      <div class="who"><span class="who-l">Google Sheet</span><span class="st"><i data-dot></i><span data-sync>Loading…</span></span></div>
+      <button class="sbtn pri" type="button" data-pub>Publish to teachers</button>
+      <a class="sbtn" href="./" target="_blank" rel="noopener">Teacher view ↗</a>
+    </div>
+  </aside>
+
+  <div class="main">
+    <div class="mtop">
+      <div class="mark" aria-hidden="true"><img src="logo.webp" alt=""></div>
+      <div class="brand-text"><span class="brand-name">Timetable Viewer</span><span class="brand-sub">Import aSc PDF</span></div>
+      <button class="sbtn pri" type="button" data-pub>Publish</button>
+    </div>
+    <header class="top">
+      <div class="ttl"><h1 data-title>Import</h1><div class="sub" data-subtitle></div></div>
+      <div class="ctl">
+        <div class="menu-wrap">
+          <button class="btn" type="button" data-menubtn aria-haspopup="true" aria-label="More"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>
+          <div class="menu" data-menu hidden>
+            <button type="button" data-reload><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg><span>Load published version<small>Replace this draft with what teachers see</small></span></button>
+            <button type="button" data-key><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3"/></svg><span>Admin key<small>Needed to publish</small></span></button>
+            <button type="button" data-clear><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg><span>Clear this draft<small>Start again from empty</small></span></button>
+          </div>
+        </div>
+      </div>
+    </header>
+    <div class="progress"><i data-pg></i></div>
+    <main class="content" data-content><div class="loading"><div class="spin"></div>Loading…</div></main>
+    <footer class="credit">
+      <img src="logo.webp" alt="Kolej MARA Banting">
+      <span>Developed by</span>
+      <b>Digitalisation in Teaching &amp; Learning Unit</b>
+    </footer>
+  </div>
+</div>
+<nav class="bnav" data-bnav></nav>
+<div data-layer></div>
+<div class="toast" data-toast></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="config.js?v=1"></script>
+<script src="view.js?v=1"></script>
+<script src="rot.js?v=1"></script>
+<script src="asc.js?v=1"></script>
+<script>
+{
+const V = window.KMBV, A = window.ASC, esc = V.esc, q = s => document.querySelector(s), qa = s => [...document.querySelectorAll(s)];
+const API = (window.KMBJ_CONFIG && window.KMBJ_CONFIG.API) || '';
+const mem = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } } };
+const toast = m => { const t = q('[data-toast]'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 3200); };
+const DN = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
+if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+/* draft = {T1: extracted, T2: extracted, files:{T1:{t,c},T2:{…}}, rotation:{start,breaks}, groups:[…], fullNames:{}} */
+let S = null, dirty = false, mode = 'import', pubAt = null;
+const empty = () => ({ T1: null, T2: null, files: {}, rotation: { start: '', breaks: [] }, groups: [], fullNames: {} });
+const save = () => { dirty = true; if (!mem.set('kmbv.admin', JSON.stringify(S))) toast('Draft too big for this browser — publish to keep it'); status(); };
+const TKS = () => ['T1', 'T2'].filter(k => S[k]);
+const cols = () => (S.T1 || S.T2 || {}).cols || [];
+
+const IC = {
+  import: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M12 18v-6M9 15l3 3 3-3"/></svg>',
+  rot: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>',
+  bells: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  names: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M17 11h5M19.5 8.5v5"/></svg>',
+  preview: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>'
+};
+const LBL = { import: 'PDF files', rot: 'T1 / T2 weeks', bells: 'Bell times', names: 'Teacher names', preview: 'Preview' };
+const SHORT = { import: 'PDF', rot: 'Weeks', bells: 'Bells', names: 'Names', preview: 'Preview' };
+
+/* ---------- build the published timetable ---------- */
+function built() {
+  const out = { rotation: { start: S.rotation.start || null, breaks: (S.rotation.breaks || []).filter(b => b.from && b.to) } };
+  for (const k of TKS()) out[k] = A.assemble(S[k], { groups: S.groups, fullNames: S.fullNames });
+  if (!out.T1 && out.T2) { out.T1 = out.T2; delete out.T2; }
+  return out;
+}
+
+/* ---------- views ---------- */
+function status() {
+  const s = q('[data-sync]'), d = q('[data-dot]');
+  s.textContent = !API ? 'Not connected (see PANDUAN)' : dirty ? 'Changes not published yet' : pubAt ? 'Published ' + new Date(pubAt).toLocaleString('en-MY', { dateStyle: 'short', timeStyle: 'short' }) : 'Nothing published yet';
+  d.className = API && !dirty && pubAt ? 'on' : '';
+}
+function renderNav() {
+  const ms = ['import', 'rot', 'bells', 'names', 'preview'];
+  q('[data-nav]').innerHTML = ms.map(m => `<button class="navbtn" type="button" data-mode="${m}" ${m === mode ? 'aria-current="page"' : ''}>${IC[m]}${LBL[m]}${m === 'import' && !S.T1 && !S.T2 ? '<span class="n">!</span>' : ''}</button>`).join('');
+  q('[data-bnav]').innerHTML = ms.map(m => `<button type="button" data-mode="${m}" ${m === mode ? 'aria-current="page"' : ''}>${IC[m]}${SHORT[m]}</button>`).join('');
+}
+function render() {
+  renderNav(); status();
+  q('[data-title]').textContent = LBL[mode];
+  ({ import: rImport, rot: rRot, bells: rBells, names: rNames, preview: rPreview })[mode]();
+}
+
+function slotHTML(k) {
+  const ex = S[k], f = S.files[k] || {};
+  const drop = (kind, title, hint, done) => `<label class="drop${done ? ' done' : ''}" data-drop="${k}:${kind}"><input type="file" accept="application/pdf,.pdf" data-file="${k}:${kind}">
+    <span class="ic">${done ? '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>' : IC.import}</span>
+    <span><b>${esc(title)}</b><small>${done ? esc(done) : esc(hint)}</small></span></label>`;
+  let h = `<div class="card slot"><h3><span class="tag${k === 'T2' ? ' t2' : ''}">${k}</span>${ex ? esc(ex.title || k) : k === 'T1' ? 'Timetable 1' : 'Timetable 2 (optional)'}</h3>
+    <div class="cs">${k === 'T1' ? 'The timetable for T1 weeks. If KMB uses only one timetable, upload it here.' : 'The timetable for T2 weeks. Leave empty if there is only one timetable.'}</div>
+    ${drop('t', 'Teachers PDF', 'aSc ▸ Print ▸ Teachers — one teacher per page', f.t ? f.t + ' · ' + ex.stats.pages + ' pages' : '')}
+    ${ex ? drop('c', 'Classes PDF (optional)', 'Adds rooms that are only shown on the class pages', f.c || '') : ''}`;
+  if (ex) {
+    h += `<div class="stats"><span class="pill t">${ex.stats.teachers} teachers</span><span class="pill">${ex.stats.rows} lessons</span><span class="pill">${new Set(ex.rows.flatMap(r => r.classes)).size} classes</span><span class="pill">${ex.stats.rooms} rooms</span>${ex.warnings.length ? `<span class="pill bad">${ex.warnings.length} to check</span>` : '<span class="pill ok">All pages read</span>'}</div>`;
+    if (ex.warnings.length) h += `<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700;font-size:13px">Show what to check</summary><ul class="warnlist" style="margin-top:8px">${ex.warnings.map(w => `<li>${esc(w)}</li>`).join('')}</ul></details>`;
+    h += `<div class="sacts"><button class="btn" type="button" data-see="${k}">Preview ${k}</button><button class="btn ghost" type="button" data-rm="${k}">Remove</button></div>`;
+  }
+  return h + '</div>';
+}
+function rImport() {
+  q('[data-subtitle]').innerHTML = '<span>Turn the aSc timetable PDF into the teacher calendar.</span>';
+  q('[data-content]').innerHTML = `<ol class="isteps">
+      <li><b>Export from aSc</b>Print ▸ Teachers ▸ save as PDF (one teacher per page). Do the same for T2.</li>
+      <li><b>Upload here</b>T1 and T2. The PDF is read in this browser — nothing is sent until you publish.</li>
+      <li><b>Check</b>T1/T2 weeks, bell times and names, then look at Preview.</li>
+      <li><b>Publish</b>Teachers see it straight away on the same link.</li></ol>
+    <div class="tslots">${slotHTML('T1')}${slotHTML('T2')}</div>
+    <p class="note">Tip: export the PDF straight from aSc. A scanned or photographed timetable cannot be read.</p>`;
+}
+
+function rRot() {
+  const R = S.rotation;
+  q('[data-subtitle]').innerHTML = `<span>${S.T2 ? 'T1 and T2 take turns week by week and pause during breaks.' : 'Only one timetable — upload T2 on the PDF files page if KMB alternates.'}</span>`;
+  let h = `<div class="card"><h3>T1 / T2 rotation</h3><div class="cs">The first Monday of a T1 week. After that, weeks alternate T1, T2, T1… Break weeks are skipped.</div>
+    <div class="rotform"><div class="fld"><label for="rstart">First T1 week (Monday)</label><input id="rstart" type="date" data-rstart value="${esc(R.start || '')}"></div></div>
+    <div class="st-wrap" style="max-height:none"><table class="st-tbl"><thead><tr><th class="st-n">#</th><th>Break name</th><th>From</th><th>To</th><th></th></tr></thead><tbody>`;
+  (R.breaks || []).forEach((b, i) => h += `<tr><td class="st-n">${i + 1}</td><td><input data-b="${i}:name" value="${esc(b.name || '')}" style="width:220px" placeholder="Mid-term break"></td><td><input type="date" class="st-date" data-b="${i}:from" value="${esc(b.from || '')}"></td><td><input type="date" class="st-date" data-b="${i}:to" value="${esc(b.to || '')}"></td><td><button class="st-del" type="button" data-bdel="${i}" aria-label="Delete">✕</button></td></tr>`);
+  if (!(R.breaks || []).length) h += '<tr><td colspan="5" class="st-empty">No breaks yet — add the mid-term and semester breaks.</td></tr>';
+  h += `</tbody></table></div><div class="sacts" style="margin-top:12px"><button class="btn" type="button" data-badd>+ Add break</button></div></div>`;
+  // preview
+  h += '<div class="sec-h"><h2>Next 16 weeks</h2><span>What teachers will see</span></div><div class="wkl">';
+  const base = R.start ? new Date(R.start + 'T00:00') : new Date(); let m = KMBJ.mondayOf(new Date() > base ? new Date() : base);
+  for (let i = 0; i < 16; i++, m = new Date(m.getFullYear(), m.getMonth(), m.getDate() + 7)) {
+    const t = KMBJ.weekType(R, m), lab = t === null ? 'Before T1' : t.break ? t.break : t;
+    h += `<span>${m.toLocaleDateString('en-MY', { day: 'numeric', month: 'short', year: 'numeric' })}<i class="${t && t.break ? 'brk' : t || 'brk'}">${esc(lab)}</i></span>`;
+  }
+  q('[data-content]').innerHTML = h + '</div>';
+}
+
+function rBells() {
+  const C = cols();
+  q('[data-subtitle]').innerHTML = '<span>The aSc PDF prints one set of times. Set the real times for each year group here.</span>';
+  if (!C.length) { q('[data-content]').innerHTML = '<div class="empty"><b>Upload a PDF first</b>The period columns come from the PDF header.</div>'; return; }
+  let h = `<div class="st-help">Each row is a year group. <b>Classes starting with</b> decides which classes use the row (e.g. <code>S26 A26</code>). Type a different time if a period really runs at another time for that group, and add <b>BREAK</b> for break periods (shown shaded in class view). Times are 24-hour or as aSc prints them.</div>
+    <div class="st-wrap gt"><table class="st-tbl"><thead><tr><th class="st-n">#</th><th>Programme</th><th>Year</th><th>Classes starting with</th>${C.map((c, i) => `<th>P${i + 1}<br><span style="text-transform:none;font-weight:600">${esc(c.label)}</span></th>`).join('')}<th></th></tr></thead><tbody>`;
+  S.groups.forEach((g, i) => {
+    h += `<tr><td class="st-n">${i + 1}</td><td><input data-g="${i}:prog" value="${esc(g.prog || '')}" style="width:70px"></td><td><input data-g="${i}:yr" value="${esc(g.yr || '')}" style="width:60px"></td><td><input data-g="${i}:match" value="${esc(g.match || '')}" style="width:150px" placeholder="S26 A26"></td>`;
+    C.forEach((c, j) => { const v = (g.times && g.times[j]) || c.label; h += `<td><input data-g="${i}:t${j}" value="${esc(v)}" class="${/BREAK/i.test(v) ? 'brk' : ''}${v !== c.label && !A.parseTime(v.replace(/BREAK|REHAT/i, '').trim()) ? ' bad' : ''}"></td>`; });
+    h += `<td><button class="st-del" type="button" data-gdel="${i}" aria-label="Delete">✕</button></td></tr>`;
+  });
+  if (!S.groups.length) h += `<tr><td colspan="${C.length + 5}" class="st-empty">No year groups — every class uses the times printed in the PDF.</td></tr>`;
+  h += `</tbody></table></div><div class="sacts" style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" data-gadd>+ Add year group</button><button class="btn ghost" type="button" data-gdef>Reset to KMB default</button></div>`;
+  const ex = S.T1 || S.T2, codes = [...new Set(ex.rows.flatMap(r => r.classes))].sort();
+  const miss = codes.filter(c => !S.groups.some(g => String(g.match || '').toUpperCase().split(/[\s,;]+/).filter(Boolean).some(p => c.startsWith(p))));
+  h += `<p class="note">${miss.length ? `<b>Not in any group:</b> ${esc(miss.join(', '))} — these use the PDF times.` : 'Every class belongs to a year group.'}</p>`;
+  q('[data-content]').innerHTML = h;
+}
+
+let nq = '';
+function rNames() {
+  const names = [...new Set(TKS().flatMap(k => S[k].names))].sort();
+  q('[data-subtitle]').innerHTML = '<span>Names are taken from the aSc page titles. Add a full name if you want teachers to find themselves more easily.</span>';
+  if (!names.length) { q('[data-content]').innerHTML = '<div class="empty"><b>Upload a PDF first</b>Teacher names come from the PDF pages.</div>'; return; }
+  q('[data-content]').innerHTML = `<div class="st-tools"><label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" data-nq placeholder="Filter names…" value="${esc(nq)}"></label><span class="st-count">${names.length} teachers</span></div>
+    <div class="st-wrap nm"><table class="st-tbl"><thead><tr><th class="st-n">#</th><th>Name in aSc</th><th>Full name shown to teachers (optional)</th></tr></thead><tbody data-nbody></tbody></table></div>`;
+  const draw = () => { const ql = nq.toLowerCase(); q('[data-nbody]').innerHTML = names.filter(n => (n + ' ' + (S.fullNames[n] || '')).toLowerCase().includes(ql)).map((n, i) => `<tr><td class="st-n">${i + 1}</td><td><span class="ro"><b>${esc(n)}</b></span></td><td><input data-fn="${esc(n)}" value="${esc(S.fullNames[n] || '')}" placeholder="e.g. Suryani binti Sulong"></td></tr>`).join(''); };
+  draw(); q('[data-nq]').oninput = e => { nq = e.target.value; draw(); };
+}
+
+/* preview: the same calendar teachers get */
+let pv = { mode: 'guru', who: '', view: matchMedia('(max-width:720px)').matches ? 'day' : 'week', cursor: new Date(), pm: false, force: 'date' }, PB = null;
+function spec(P, md, who, tk) {
+  const T = P[tk] || P.T1;
+  const match = r => md === 'kelas' ? r.classes.includes(who) : md === 'guru' ? r.teachers.includes(who) : r.room === who;
+  const items = []; let n = 0, mins = 0;
+  for (const l of T.lessons) { const rs = l.rows.filter(match); if (!rs.length) continue; n += l.codes.length; mins += l.e - l.s;
+    items.push({ d: l.d, s: l.s, e: l.e, color: V.colorOf(rs[0].subj), title: rs.map(r => r.subj).join(' · '), sub: rs.map(r => md === 'kelas' ? r.teachers.join(' / ') : md === 'guru' ? r.classes.join('/') : `${r.classes.join('/')} · ${r.teachers.join(' / ')}`).join(' · '), room: md !== 'bilik' ? [...new Set(rs.map(r => r.room).filter(Boolean))].join('/') : '' }); }
+  const c = md === 'kelas' ? T.classes[who] : null, bell = c ? T.bells[c.prog + '|' + c.yr] : null;
+  const bands = bell ? bell.map(dd => dd.filter(b => b.type !== 'KELAS').map(b => ({ s: b.s, e: b.e, label: 'Break' }))) : null;
+  return { items, fixed: [], bands, n, mins, title: md === 'guru' ? (T.teachers[who] && T.teachers[who] !== who ? T.teachers[who] : who) : md === 'kelas' ? 'Class ' + who : who, cls: c };
+}
+function rPreview() {
+  if (!S.T1 && !S.T2) { q('[data-subtitle]').innerHTML = ''; q('[data-content]').innerHTML = '<div class="empty"><b>Nothing to preview yet</b>Upload the aSc Teachers PDF first.</div>'; return; }
+  PB = built();
+  const T = PB.T1, list = pv.mode === 'guru' ? Object.keys(T.teachers).sort() : pv.mode === 'kelas' ? Object.keys(T.classes) : [...new Set(['T1', 'T2'].filter(k => PB[k]).flatMap(k => PB[k].lessons.flatMap(l => l.rows.map(r => r.room)).filter(Boolean)))].sort();
+  if (!list.includes(pv.who)) pv.who = list[0] || '';
+  const tkOf = date => { if (pv.force !== 'date' && PB[pv.force]) return pv.force; const r = KMBJ.weekType(PB.rotation, date); return r === null ? 'T1' : r.break ? r : PB[r] ? r : 'T1'; };
+  const sp = spec(PB, pv.mode, pv.who, 'T1');
+  q('[data-subtitle]').innerHTML = `<span class="pill">${sp.n} periods in T1</span><span class="pill">${(sp.mins / 60).toFixed(1)} hrs/week</span>`;
+  const R = date => { const r = tkOf(date); return r && r.break ? { brk: r.break } : { spec: spec(PB, pv.mode, pv.who, r), tk: PB.T2 ? r : '' }; };
+  q('[data-content]').innerHTML = `<div class="st-tools">
+      <div class="seg">${['guru', 'kelas', 'bilik'].map(m => `<button class="ib" type="button" data-pmode="${m}" aria-pressed="${m === pv.mode}" style="padding:0 10px">${{ guru: 'Teacher', kelas: 'Class', bilik: 'Room' }[m]}</button>`).join('')}</div>
+      <select class="pick" data-pwho>${list.map(n => `<option value="${esc(n)}"${n === pv.who ? ' selected' : ''}>${esc(n + (pv.mode === 'guru' && T.teachers[n] !== n ? ' — ' + T.teachers[n] : ''))}</option>`).join('')}</select>
+      ${PB.T2 ? `<div class="seg">${['date', 'T1', 'T2'].map(f => `<button class="ib" type="button" data-pforce="${f}" aria-pressed="${f === pv.force}" style="padding:0 10px">${f === 'date' ? 'By date' : f}</button>`).join('')}</div>` : ''}
+      <div class="seg"><button class="ib" type="button" data-ppm="0" aria-pressed="${!pv.pm}" style="padding:0 10px">Morning</button><button class="ib" type="button" data-ppm="1" aria-pressed="${pv.pm}" style="padding:0 10px">Full day</button></div></div>`
+    + V.calendarHTML(R, { view: pv.view, cursor: pv.cursor, pm: pv.pm, mobile: matchMedia('(max-width:720px)').matches });
+}
+
+/* ---------- reading PDFs ---------- */
+async function readPdf(file, k, kind) {
+  if (!window.pdfjsLib) throw new Error('The PDF reader could not load. Check the internet connection and reload.');
+  const pg = q('[data-pg]'); pg.style.width = '3%';
+  const doc = await pdfjsLib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+  const pages = await A.readDoc(doc, pdfjsLib.OPS, (i, n) => { pg.style.width = Math.round(i / n * 100) + '%'; q('[data-drop="' + k + ':' + kind + '"] small').textContent = `Reading page ${i} of ${n}…`; });
+  setTimeout(() => pg.style.width = '0', 400);
+  return pages;
+}
+const RAW = {};   // pages of this session (needed to re-read with a classes PDF)
+async function onFile(k, kind, file) {
+  try {
+    const pages = await readPdf(file, k, kind);
+    RAW[k] = RAW[k] || {}; RAW[k][kind] = pages;
+    if (kind === 't') {
+      if (!pages.some(p => p.G)) throw new Error('No timetable grid found. Please export the "Teachers" timetable straight from aSc.');
+      const looksClass = pages.filter(p => p.G).every(p => !/^(guru|teacher|pensyarah)\s/i.test(p.title)) && pages.filter(p => /^[A-Z]+\d+[A-Z]+$/.test(p.title.replace(/^(kelas|class)\s+/i, ''))).length > pages.length / 2;
+      if (looksClass) throw new Error('This looks like the Classes PDF. Upload the Teachers PDF here (one teacher per page).');
+    }
+    if (kind === 'c' && !RAW[k].t) { toast('Upload the Teachers PDF again in this session, then the Classes PDF'); render(); return; }
+    S[k] = A.build(RAW[k].t, RAW[k].c || []);
+    S.files[k] = Object.assign(S.files[k] || {}, { [kind]: file.name }); if (kind === 't') delete S.files[k].c;
+    if (!S.groups.length) S.groups = A.defaultGroups(S[k].cols);
+    if (!S.rotation.start && S.T1 && S.T2) toast('Now set the first T1 week on the "T1 / T2 weeks" page');
+    save(); render();
+    toast(`${k}: ${S[k].stats.teachers} teachers and ${S[k].stats.rows} lessons read`);
+  } catch (e) { console.error(e); toast(e.message || 'This PDF could not be read'); render(); }
+}
+
+/* ---------- Google Sheet ---------- */
+const getKey = () => mem.get('kmbv.key') || '';
+function askKey(then) {
+  q('[data-layer]').innerHTML = `<div class="scrim" data-scrim><form class="dlg sm" data-kf><div class="dlg-h"><h3>Admin key</h3><button class="x" type="button" data-close aria-label="Close">✕</button></div>
+    <p style="color:var(--muted)">The key from Apps Script (run <b>tetapkanKunci</b> once). It is kept in this browser only.</p>
+    <div class="fld"><label for="kin">Key</label><input id="kin" type="password" autocomplete="off" value="${esc(getKey())}"></div>
+    <button class="btn navy" style="width:100%;justify-content:center;height:44px">Save</button></form></div>`;
+  q('#kin').focus();
+  q('[data-kf]').onsubmit = e => { e.preventDefault(); mem.set('kmbv.key', q('#kin').value.trim()); q('[data-layer]').innerHTML = ''; toast('Key saved'); then && then(); };
+}
+async function api(method, body, params) {
+  const r = method === 'GET' ? await fetch(API + '?' + new URLSearchParams(params)) : await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
+  const j = await r.json(); if (!j.ok) throw new Error(j.error || 'Apps Script error'); return j;
+}
+async function publish() {
+  if (!S.T1 && !S.T2) return toast('Upload the aSc Teachers PDF first');
+  if (S.T2 && !S.rotation.start) { mode = 'rot'; render(); return toast('Set the first T1 week before publishing'); }
+  if (!API) { mem.set('kmbv.pub', JSON.stringify(Object.assign(built(), { at: new Date().toISOString() }))); dirty = false; pubAt = new Date().toISOString(); status(); return toast('Saved in this browser only — connect Apps Script to publish for everyone'); }
+  if (!getKey()) return askKey(publish);
+  qa('[data-pub]').forEach(b => b.disabled = true);
+  try {
+    const src = { T1: S.T1, T2: S.T2, files: S.files, rotation: S.rotation, groups: S.groups, fullNames: S.fullNames };
+    const j = await api('POST', { action: 'terbit', key: getKey(), published: built(), source: src });
+    dirty = false; pubAt = j.at; mem.set('kmbv.admin', JSON.stringify(S)); mem.set('kmbv.dirty', ''); status();
+    toast('Published — teachers can see it now');
+  } catch (e) { toast(e.message); if (/kunci|key/i.test(e.message)) askKey(publish); }
+  qa('[data-pub]').forEach(b => b.disabled = false);
+}
+async function loadPublished(silent) {
+  if (!API) { if (!silent) toast('Not connected to the Google Sheet yet'); return false; }
+  try {
+    const j = await api('GET', null, { action: 'sumber' });
+    pubAt = j.at || null;
+    if (j.source && (j.source.T1 || j.source.T2)) { S = Object.assign(empty(), j.source); dirty = false; mem.set('kmbv.admin', JSON.stringify(S)); render(); if (!silent) toast('Loaded the published version'); return true; }
+    if (!silent) toast('Nothing has been published yet');
+  } catch (e) { if (!silent) toast(e.message); }
+  status(); return false;
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click', e => {
+  const t = e.target;
+  const menu = q('[data-menu]');
+  if (t.closest('[data-menubtn]')) { menu.hidden = !menu.hidden; return; }
+  if (!t.closest('[data-menu]')) menu.hidden = true; else menu.hidden = true;
+  const m = t.closest('[data-mode]'); if (m) { mode = m.dataset.mode; location.hash = mode; render(); scrollTo(0, 0); return; }
+  if (t.closest('[data-pub]')) return publish();
+  if (t.closest('[data-key]')) return askKey();
+  if (t.closest('[data-reload]')) { if (!dirty || confirm('Replace this draft with the published version?')) loadPublished(false); return; }
+  if (t.closest('[data-clear]')) { if (confirm('Clear the PDFs and settings in this draft?')) { S = empty(); save(); render(); } return; }
+  if (t.closest('[data-close]') || t.matches('[data-scrim]')) { q('[data-layer]').innerHTML = ''; return; }
+  const rm = t.closest('[data-rm]'); if (rm) { const k = rm.dataset.rm; if (confirm(`Remove ${k}?`)) { S[k] = null; delete S.files[k]; delete RAW[k]; save(); render(); } return; }
+  const see = t.closest('[data-see]'); if (see) { pv.force = S.T2 ? see.dataset.see : 'date'; mode = 'preview'; render(); return; }
+  if (t.closest('[data-badd]')) { S.rotation.breaks.push({ name: 'Mid-term break', from: '', to: '' }); save(); rRot(); return; }
+  const bd = t.closest('[data-bdel]'); if (bd) { S.rotation.breaks.splice(+bd.dataset.bdel, 1); save(); rRot(); return; }
+  if (t.closest('[data-gadd]')) { S.groups.push({ prog: 'FET', yr: 'Y1', match: '', times: cols().map(c => c.label) }); save(); rBells(); return; }
+  if (t.closest('[data-gdef]')) { if (confirm('Replace the year groups with the KMB default?')) { S.groups = A.defaultGroups(cols()); save(); rBells(); } return; }
+  const gd = t.closest('[data-gdel]'); if (gd) { S.groups.splice(+gd.dataset.gdel, 1); save(); rBells(); return; }
+  const pm = t.closest('[data-pmode]'); if (pm) { pv.mode = pm.dataset.pmode; pv.who = ''; rPreview(); return; }
+  const pf = t.closest('[data-pforce]'); if (pf) { pv.force = pf.dataset.pforce; rPreview(); return; }
+  const pp = t.closest('[data-ppm]'); if (pp) { pv.pm = pp.dataset.ppm === '1'; rPreview(); return; }
+  const vw = t.closest('[data-view]'); if (vw) { pv.view = vw.dataset.view; rPreview(); return; }
+  const st = t.closest('[data-step]'); if (st) { pv.cursor = V.stepDate(pv.view, pv.cursor, +st.dataset.step); rPreview(); return; }
+  const gdy = t.closest('[data-goday]'); if (gdy) { pv.cursor = new Date(gdy.dataset.goday); pv.view = 'day'; rPreview(); return; }
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.matches('[data-file]')) { const [k, kind] = t.dataset.file.split(':'); if (t.files[0]) onFile(k, kind, t.files[0]); return; }
+  if (t.matches('[data-rstart]')) { S.rotation.start = t.value; save(); if (t.value && new Date(t.value + 'T00:00').getDay() !== 1) toast('Tip: the first T1 week should start on a Monday'); rRot(); return; }
+  if (t.matches('[data-b]')) { const [i, f] = t.dataset.b.split(':'); S.rotation.breaks[+i][f] = t.value; save(); if (f !== 'name') rRot(); return; }
+  if (t.matches('[data-g]')) { const [i, f] = t.dataset.g.split(':'), g = S.groups[+i]; if (f[0] === 't' && f !== 'times') { g.times = g.times || cols().map(c => c.label); g.times[+f.slice(1)] = t.value.trim(); } else g[f] = t.value.trim(); save(); rBells(); return; }
+  if (t.matches('[data-fn]')) { const n = t.dataset.fn; if (t.value.trim()) S.fullNames[n] = t.value.trim(); else delete S.fullNames[n]; save(); return; }
+  if (t.matches('[data-pwho]')) { pv.who = t.value; rPreview(); return; }
+});
+['dragover', 'dragleave', 'drop'].forEach(ev => document.addEventListener(ev, e => { const d = e.target.closest && e.target.closest('.drop'); qa('.drop.over').forEach(x => x !== d && x.classList.remove('over')); if (d) d.classList.toggle('over', ev === 'dragover'); }));
+addEventListener('beforeunload', e => { if (dirty && API) { e.preventDefault(); e.returnValue = ''; } });
+addEventListener('beforeunload', () => mem.set('kmbv.dirty', dirty ? '1' : ''));
+
+(async () => {
+  const h = (location.hash || '').slice(1); if (LBL[h]) mode = h;
+  try { S = Object.assign(empty(), JSON.parse(mem.get('kmbv.admin') || 'null') || {}); } catch (e) { S = empty(); }
+  dirty = mem.get('kmbv.dirty') === '1';
+  render();
+  if (API) { if (!S.T1 && !S.T2) await loadPublished(true); else { try { const j = await api('GET', null, { action: 'sumber', meta: 1 }); pubAt = j.at || null; } catch (e) {} status(); } }
+})();
+}
+</script>
+</body>
+</html>
