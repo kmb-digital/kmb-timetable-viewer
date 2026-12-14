@@ -366,7 +366,20 @@
     return [{ prog: 'IB', yr: 'Y1', match: 'S26 A26', times: y1 }, { prog: 'IB', yr: 'Y2', match: 'S25 A25', times: y2 }];
   }
 
-  const api = { rawPage, grid, cellsOf, readDoc, build, assemble, parseTime, canonSubject, stripNames, defaultGroups };
+  /* "DR.MELOR" → "Dr Melor", "TS DR FAZILA" → "Ts Dr Fazila", "FARA AI'NI" → "Fara Ai'ni", "YANIE (KJ)" → "Yanie (KJ)" */
+  const TITLE = { DR: 'Dr', TS: 'Ts', IR: 'Ir', PROF: 'Prof', UST: 'Ust.', USTAZ: 'Ustaz', USTAZAH: 'Ustazah', PN: 'Pn.', EN: 'En.', CIK: 'Cik', HJ: 'Hj.', HAJI: 'Haji', HJH: 'Hjh.', HAJAH: 'Hajah' };
+  const LOWER = { BIN: 'bin', BINTI: 'binti', BT: 'bt.', 'B.': 'b.', 'BTE': 'bte' };
+  function tidyName(n) {
+    return String(n || '').toUpperCase().replace(/\./g, '. ').replace(/\s+/g, ' ').trim().split(' ').map(w => {
+      const k = w.replace(/\.$/, '');
+      if (/^\(.*\)$/.test(w)) return w;                                    // (KJ) stays as it is
+      if (TITLE[k]) return TITLE[k];
+      if (LOWER[w] || LOWER[k]) return LOWER[w] || LOWER[k];
+      return w.toLowerCase().replace(/(^|-)(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
+    }).join(' ').replace(/\s+\./g, '.').trim();
+  }
+
+  const api = { tidyName, rawPage, grid, cellsOf, readDoc, build, assemble, parseTime, canonSubject, stripNames, defaultGroups };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.ASC = api;
 })(typeof self !== 'undefined' ? self : this);

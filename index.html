@@ -29,7 +29,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="kmb.css?v=1">
+<link rel="stylesheet" href="kmb.css?v=2">
 </head>
 <body>
 <div class="app">
@@ -82,6 +82,7 @@
   </div>
 </div>
 <nav class="bnav" data-bnav></nav>
+<div data-layer></div>
 <div class="toast" data-toast></div>
 
 <script src="config.js?v=1"></script>
@@ -108,7 +109,7 @@ let force = 'date';
 function tkOf(date) { if (force !== 'date' && P[force]) return force; const r = window.KMBJ.weekType(P.rotation, date); return r === null ? 'T1' : r.break ? r : (P[r] ? r : 'T1'); }
 function names() {
   const T = V0();
-  if (mode === 'guru') return Object.keys(T.teachers).sort().map(n => [n, T.teachers[n] && T.teachers[n] !== n ? T.teachers[n] : '']);
+  if (mode === 'guru') return Object.keys(T.teachers).map(n => [n, T.teachers[n] && T.teachers[n] !== n ? T.teachers[n] : '']).sort((a, b) => (a[1] || a[0]).localeCompare(b[1] || b[0]));
   if (mode === 'kelas') return Object.keys(T.classes).map(c => [c, `${T.classes[c].prog} ${T.classes[c].yr}`]);
   const r = new Set(); TKS().forEach(k => P[k].lessons.forEach(l => l.rows.forEach(x => x.room && r.add(x.room)))); return [...r].sort().map(x => [x, '']);
 }
@@ -116,13 +117,14 @@ function spec(md, who, tk) {
   const P = window.__P[tk || 'T1'];
   const match = r => md === 'kelas' ? r.classes.includes(who) : md === 'guru' ? r.teachers.includes(who) : r.room === who;
   const items = []; let n = 0, mins = 0;
-  for (const l of P.lessons) {
-    const rs = l.rows.filter(match); if (!rs.length) continue;
+  const tn = ts => ts.map(t => P.teachers[t] || t).join(' / ');
+  P.lessons.forEach((l, li) => {
+    const rs = l.rows.filter(match); if (!rs.length) return;
     n += l.codes.length; mins += l.e - l.s;
-    items.push({ d: l.d, s: l.s, e: l.e, color: V.colorOf(rs[0].subj), title: rs.map(r => r.subj).join(' · '),
-      sub: rs.map(r => md === 'kelas' ? r.teachers.join(' / ') : md === 'guru' ? r.classes.join('/') : `${r.classes.join('/')} · ${r.teachers.join(' / ')}`).join(' · '),
+    items.push({ id: md === 'guru' ? li : null, d: l.d, s: l.s, e: l.e, color: V.colorOf(rs[0].subj), title: rs.map(r => r.subj).join(' · '),
+      sub: rs.map(r => md === 'kelas' ? tn(r.teachers) : md === 'guru' ? r.classes.join('/') : `${r.classes.join('/')} · ${tn(r.teachers)}`).join(' · '),
       room: md !== 'bilik' ? [...new Set(rs.map(r => r.room).filter(Boolean))].join('/') : '' });
-  }
+  });
   const fixed = [];
   for (const f of P.fixed) if (md === 'kelas' ? f.classes.includes(who) : md === 'guru' ? (f.teachers.includes(who) || f.teachers[0] === '*') : f.room === who)
     for (const d of f.days) fixed.push({ d, s: f.s, e: f.e, name: f.name });
@@ -149,7 +151,7 @@ function renderPicker() {
     <input type="search" data-pq placeholder="Search ${mode === 'guru' ? 'name' : mode === 'kelas' ? 'class' : 'room'}…" value="${esc(pq)}" aria-label="Search"></label><div class="plist" data-plist></div></div>`;
   const draw = () => {
     const ql = pq.toLowerCase();
-    q('[data-plist]').innerHTML = list.filter(([v, l]) => (v + ' ' + l).toLowerCase().includes(ql)).map(([v, l]) => `<button type="button" data-p="${esc(v)}"><b>${esc(v)}</b>${l ? `<span>${esc(l)}</span>` : ''}</button>`).join('') || '<div class="empty"><b>No matches</b>Try a different spelling.</div>';
+    q('[data-plist]').innerHTML = list.filter(([v, l]) => (v + ' ' + l).toLowerCase().includes(ql)).map(([v, l]) => mode === 'guru' && l ? `<button type="button" data-p="${esc(v)}"><b>${esc(l)}</b>${l.toUpperCase().replace(/\W/g, '') !== v.toUpperCase().replace(/\W/g, '') ? `<span>${esc(v)}</span>` : ''}</button>` : `<button type="button" data-p="${esc(v)}"><b>${esc(v)}</b>${l ? `<span>${esc(l)}</span>` : ''}</button>`).join('') || '<div class="empty"><b>No matches</b>Try a different spelling.</div>';
   };
   draw();
   const inp = q('[data-pq]'); inp.oninput = () => { pq = inp.value; draw(); };
@@ -162,13 +164,13 @@ function renderView() {
   q('[data-ctl]').hidden = false;
   q('[data-force]').hidden = !P.T2;
   document.querySelectorAll('[data-fk]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.fk === force)));
-  q('[data-pick]').innerHTML = names().map(([v, l]) => `<option value="${esc(v)}">${esc(v + (l ? ' — ' + l : ''))}</option>`).join('');
+  q('[data-pick]').innerHTML = names().map(([v, l]) => `<option value="${esc(v)}">${esc(mode === 'guru' && l ? l : v + (l ? ' — ' + l : ''))}</option>`).join('');
   q('[data-pick]').value = sel;
   document.querySelectorAll('[data-pm]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.pm === +pm)));
   q('[data-title]').textContent = sp.title;
   q('[data-subtitle]').innerHTML = `${mode === 'guru' && sp.title !== sel ? `<span class="pill t">${esc(sel)}</span>` : ''}${sp.cls ? `<span class="pill t">${esc(sp.cls.prog + ' ' + sp.cls.yr)}</span>` : ''}<span class="pill">${sp.n} periods</span><span class="pill">${(sp.mins / 60).toFixed(1)} hrs/week</span>`;
-  q('[data-content]').innerHTML = V.calendarHTML(R, { view, cursor, pm, mobile: MQ.matches }) + `
-    <div class="legend desk-only">${sp.bands ? '<span><i style="background:#EEF2F8"></i>Break</span>' : ''}<span><i style="border:1px dashed #C6D0E0"></i>Fixed slot</span><span>Cards are placed at their real clock times.</span></div>`;
+  q('[data-content]').innerHTML = V.calendarHTML(R, { view, cursor, pm, mobile: MQ.matches, clickable: mode === 'guru' }) + `
+    ${mode === 'guru' ? '<div class="legend"><span>Going on leave or a course? <b>Tap a lesson</b> to find a teacher to swap with.</span></div>' : ''}<div class="legend desk-only">${sp.bands ? '<span><i style="background:#EEF2F8"></i>Break</span>' : ''}<span><i style="border:1px dashed #C6D0E0"></i>Fixed slot</span><span>Cards are placed at their real clock times.</span></div>`;
 }
 function render() {
   const h = (location.hash || '').slice(1);
@@ -187,11 +189,62 @@ document.addEventListener('click', e => {
   const gd = e.target.closest('[data-goday]'); if (gd) { cursor = new Date(gd.dataset.goday); if (!(view === 'month' && MQ.matches)) view = 'day'; renderView(); return; }
   const fk = e.target.closest('[data-fk]'); if (fk) { force = fk.dataset.fk; renderView(); return; }
   const t = e.target.closest('[data-pm]'); if (t) { pm = t.dataset.pm === '1'; renderView(); return; }
+  const card = e.target.closest('[data-t]'); if (card && mode === 'guru') { const [a, b] = card.dataset.t.split(':'); const tk = b == null ? 'T1' : a, li = +(b == null ? a : b); openSwap(tk, li); return; }
+  if (e.target.closest('[data-swclose]') || e.target.matches('[data-swscrim]')) { q('[data-layer]').innerHTML = ''; return; }
+  const cp = e.target.closest('[data-copy]'); if (cp) { navigator.clipboard.writeText(cp.dataset.copy).then(() => toast('Message copied'), () => toast('Could not copy')); return; }
   if (e.target.closest('[data-change]')) { mem.set('kmbv.guru.' + mode, ''); render(); return; }
   if (e.target.closest('[data-print]')) {
     const secs = TKS().map(tk => { const sp = spec(mode, sel, tk); return { title: sp.title + (P.T2 ? ' — ' + tk : ''), meta: `${sp.n} periods · ${(sp.mins / 60).toFixed(1)} hrs/week`, html: V.gridHTML(Object.assign({ pm, print: true }, sp)), note: 'Updated ' + new Date(P.at).toLocaleString('en-MY') }; });
     V.printOut(secs[0].title, secs, toast); }
 });
+/* ---------- swap finder: exchange one lesson with another teacher of the same class ---------- */
+const DAYS_MS = ['Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat'];
+const hm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+const addD = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+const dkey = d => d.toLocaleDateString('en-MY', { weekday: 'short', day: 'numeric', month: 'short' });
+const dms = d => `${DAYS_MS[(d.getDay() + 6) % 7]} ${d.getDate()}/${d.getMonth() + 1}`;
+const tkAt = date => { const r = window.KMBJ.weekType(P.rotation, date); return r === null ? 'T1' : r.break ? null : (P[r] ? r : 'T1'); };
+function busy(t, date, s, e) { const tk = tkAt(date); if (!tk) return false; const wd = (date.getDay() + 6) % 7;
+  return P[tk].lessons.some(l => l.d === wd && l.s < e && s < l.e && l.rows.some(r => r.teachers.includes(t))); }
+function openSwap(tk, li) {
+  const T = P[tk], L = T.lessons[li], me = sel; if (!L) return;
+  const mine = L.rows.filter(r => r.teachers.includes(me)); if (!mine.length) return;
+  const C = [...new Set(mine.flatMap(r => r.classes))].sort().join('/');
+  const date = addD(V.mondayOf(cursor), L.d), today = new Date(new Date().toDateString());
+  const nm = t => T.teachers[t] || t;
+  const out = [];
+  for (let i = 0; i < 14; i++) {
+    const D = addD(V.mondayOf(date), i), wd = (D.getDay() + 6) % 7; if (wd > 4 || D < today) continue;
+    const tk2 = tkAt(D); if (!tk2) continue;
+    P[tk2].lessons.forEach(L2 => {
+      if (L2.d !== wd) return;
+      for (const r of L2.rows) {
+        if (r.teachers.includes(me) || r.classes.slice().sort().join('/') !== C) continue;
+        if (+D === +date && L2.s < L.e && L.s < L2.e) continue;
+        if (+D === +today && L2.s <= new Date().getHours() * 60 + new Date().getMinutes()) continue;   // already started
+        for (const x of r.teachers) {
+          if (out.some(o => o.x === x && +o.D === +D && o.L2 === L2)) continue;
+          const xFree = !busy(x, date, L.s, L.e), meFree = !busy(me, D, L2.s, L2.e);
+          out.push({ x, D, L2, r, ok: xFree && meFree, xFree, meFree });
+        }
+      }
+    });
+  }
+  const len = o => +(o.L2.e - o.L2.s === L.e - L.s);
+  out.sort((a, b) => b.ok - a.ok || len(b) - len(a) || a.D - b.D || a.L2.s - b.L2.s);
+  const mySubj = mine.map(r => r.subj).join(' · ');
+  const msg = o => `Salam ${nm(o.x)}, boleh kita tukar kelas ${C}?\n• ${nm(o.x)} masuk ${mySubj} saya: ${dms(date)}, ${hm(L.s)}–${hm(L.e)}\n• Saya masuk ${o.r.subj} ${nm(o.x)}: ${dms(o.D)}, ${hm(o.L2.s)}–${hm(o.L2.e)}\nTerima kasih 🙏`;
+  const row = o => `<div class="sw${o.ok ? '' : ' no'}"><div class="sw-m"><b>${esc(nm(o.x))}</b><span>${esc(o.r.subj)} · ${esc(dkey(o.D))} · ${hm(o.L2.s)}–${hm(o.L2.e)}${o.L2.e - o.L2.s !== L.e - L.s ? ` <em>(${o.L2.e - o.L2.s} min · yours ${L.e - L.s} min)</em>` : ''}</span>
+      <small>${o.ok ? '✓ Both of you are free' : [o.xFree ? '' : `${esc(nm(o.x))} has a class at your time`, o.meFree ? '' : 'You have a class at that time'].filter(Boolean).join(' · ')}</small></div>
+      ${o.ok ? `<div class="sw-a"><a class="btn" href="https://wa.me/?text=${encodeURIComponent(msg(o))}" target="_blank" rel="noopener">WhatsApp</a><button class="btn ghost" type="button" data-copy="${esc(msg(o))}">Copy</button></div>` : ''}</div>`;
+  const ok = out.filter(o => o.ok), no = out.filter(o => !o.ok);
+  q('[data-layer]').innerHTML = `<div class="scrim" data-swscrim><div class="dlg" role="dialog" aria-label="Swap this lesson"><div class="dlg-h"><h3>Swap this lesson</h3><button class="x" type="button" data-swclose aria-label="Close">✕</button></div>
+    <div class="sw-me" style="--c:${V.colorOf(mine[0].subj)}"><b>${esc(mySubj)} · ${esc(C)}</b><span>${esc(dkey(date))} · ${hm(L.s)}–${hm(L.e)}${P.T2 ? ' · ' + tk : ''}</span></div>
+    <p>Teachers of <b>${esc(C)}</b> this week and next week. A swap works when they are free at your time and you are free at theirs. Agree with them first, then tell the class — the published timetable does not change.</p>
+    ${ok.length ? `<h4 class="sw-h">${ok.length} possible swap${ok.length > 1 ? 's' : ''}</h4>${ok.map(row).join('')}` : '<div class="empty" style="padding:18px"><b>No clash-free swap found</b>Ask a relief teacher instead.</div>'}
+    ${no.length ? `<details class="sw-no"><summary>Not possible (${no.length})</summary>${no.map(row).join('')}</details>` : ''}
+  </div></div>`;
+}
 q('[data-pick]').onchange = e => { sel = e.target.value; mem.set('kmbv.guru.' + mode, sel); renderView(); };
 addEventListener('hashchange', () => P && render());
 /* install to home screen */

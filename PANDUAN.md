@@ -48,7 +48,13 @@ Sebelum Apps Script disambungkan, kedua-dua halaman menggunakan **data contoh** 
 
 > Jika ada amaran "to check" di kad PDF, buka senarainya. Biasanya ia sel yang tidak dapat dibaca, contohnya teks bertindih. Semak sel tu dalam Preview.
 
-## C. Nota
+## C. Tukar kelas (cuti / kursus)
+
+Pensyarah buka jadual sendiri ▸ **tekan kelas** yang hendak ditukar. App senaraikan pensyarah lain yang mengajar kelas yang sama minggu ini dan minggu depan, dan hanya yang **kedua-duanya lapang** (dia lapang pada masa kita, kita lapang pada masa dia) ditandakan ✓. Tekan **WhatsApp** untuk hantar mesej permintaan yang sudah siap ditulis, atau **Copy**.
+
+Pertukaran tidak direkod dan jadual yang diterbitkan tidak berubah — ia hanya untuk hari/minggu itu.
+
+## D. Nota
 
 - Hanya **PDF asal dari aSc** boleh dibaca. PDF imbasan atau gambar skrin tidak boleh.
 - Jika aSc menukar susun atur PDF, pembaca mungkin perlu dikemas kini. Hantar PDF tu kepada Claude.
