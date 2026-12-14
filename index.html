@@ -29,7 +29,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="kmb.css?v=3">
+<link rel="stylesheet" href="kmb.css?v=4">
 </head>
 <body>
 <div class="app">
@@ -99,7 +99,9 @@ const IC = {
   kelas: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M7 9v5c0 1.7 2.2 3 5 3s5-1.3 5-3V9"/></svg>',
   bilik: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v16"/><path d="M2 21h20M14 12h.01"/></svg>'
 };
-const LBL = { guru: 'Teachers', kelas: 'Classes', bilik: 'Rooms' };
+IC.tukar = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg>';
+const LBL = { guru: 'Teachers', kelas: 'Classes', bilik: 'Rooms', tukar: 'Swap' };
+let swapPage = false, swDate = null;
 const MQ = matchMedia('(max-width:720px)');
 let P = null, mode = 'guru', sel = '', pm = false, pq = '', cursor = new Date(), view = mem.get('kmbv.view') || (MQ.matches ? 'day' : 'week');
 
@@ -135,9 +137,9 @@ function spec(md, who, tk) {
 }
 
 function renderNav() {
-  const nav = ['guru', 'kelas', 'bilik'].map(m => `<button class="navbtn" type="button" data-mode="${m}" ${m === mode ? 'aria-current="page"' : ''}>${IC[m]}${m === 'guru' ? 'Teachers' : m === 'kelas' ? 'Classes' : 'Rooms'}</button>`).join('');
-  q('[data-nav]').innerHTML = nav;
-  q('[data-bnav]').innerHTML = ['guru', 'kelas', 'bilik'].map(m => `<button type="button" data-mode="${m}" ${m === mode ? 'aria-current="page"' : ''}>${IC[m]}${LBL[m]}</button>`).join('');
+  const cur = m => (swapPage ? m === 'tukar' : m === mode) ? 'aria-current="page"' : '';
+  q('[data-nav]').innerHTML = ['guru', 'kelas', 'bilik', 'tukar'].map(m => `<button class="navbtn" type="button" data-mode="${m}" ${cur(m)}>${IC[m]}${m === 'tukar' ? 'Find a swap' : LBL[m]}</button>`).join('');
+  q('[data-bnav]').innerHTML = ['guru', 'kelas', 'bilik', 'tukar'].map(m => `<button type="button" data-mode="${m}" ${cur(m)}>${IC[m]}${LBL[m]}</button>`).join('');
   const mine = mem.get('kmbv.guru.guru');
   q('[data-who]').innerHTML = `<span class="who-l">My timetable</span><span class="who-n">${esc(mine ? (V0().teachers[mine] || mine) : 'Not chosen yet')}</span>
     <span class="st"><i class="on"></i>Updated ${esc(new Date(P.at).toLocaleString('en-MY', { dateStyle: 'medium', timeStyle: 'short' }))}</span>`;
@@ -170,15 +172,17 @@ function renderView() {
   q('[data-title]').textContent = sp.title;
   q('[data-subtitle]').innerHTML = `${mode === 'guru' && sp.title !== sel ? `<span class="pill t">${esc(sel)}</span>` : ''}${sp.cls ? `<span class="pill t">${esc(sp.cls.prog + ' ' + sp.cls.yr)}</span>` : ''}<span class="pill">${sp.n} periods</span><span class="pill">${(sp.mins / 60).toFixed(1)} hrs/week</span>`;
   q('[data-content]').innerHTML = V.calendarHTML(R, { view, cursor, pm, mobile: MQ.matches, clickable: mode === 'guru' }) + `
-    ${mode === 'guru' ? '<div class="legend"><span>Going on leave or a course? <b>Tap a lesson</b> to find a teacher to swap with.</span></div>' : ''}<div class="legend desk-only">${sp.bands ? '<span><i style="background:#EEF2F8"></i>Break</span>' : ''}<span><i style="border:1px dashed #C6D0E0"></i>Fixed slot</span><span>Cards are placed at their real clock times.</span></div>`;
+    ${mode === 'guru' ? '<div class="legend"><span>Going on leave or a course? Tap a lesson, or use <b>Find a swap</b>.</span></div>' : ''}<div class="legend desk-only">${sp.bands ? '<span><i style="background:#EEF2F8"></i>Break</span>' : ''}<span><i style="border:1px dashed #C6D0E0"></i>Fixed slot</span><span>Cards are placed at their real clock times.</span></div>`;
 }
 function render() {
   const h = (location.hash || '').slice(1);
-  if (['guru', 'kelas', 'bilik'].includes(h)) mode = h;
+  swapPage = h === 'tukar';
+  if (swapPage) mode = 'guru'; else if (['guru', 'kelas', 'bilik'].includes(h)) mode = h;
   renderNav();
   const want = mem.get('kmbv.guru.' + mode);
   sel = names().some(x => x[0] === want) ? want : '';
-  if (sel) renderView(); else renderPicker();
+  if (!sel) { renderPicker(); if (swapPage) q('[data-subtitle]').innerHTML = '<span>Pick your name first — then choose the lesson you need to swap.</span>'; }
+  else if (swapPage) renderSwap(); else renderView();
 }
 
 document.addEventListener('click', e => {
@@ -189,6 +193,8 @@ document.addEventListener('click', e => {
   const gd = e.target.closest('[data-goday]'); if (gd) { cursor = new Date(gd.dataset.goday); if (!(view === 'month' && MQ.matches)) view = 'day'; renderView(); return; }
   const fk = e.target.closest('[data-fk]'); if (fk) { force = fk.dataset.fk; renderView(); return; }
   const t = e.target.closest('[data-pm]'); if (t) { pm = t.dataset.pm === '1'; renderView(); return; }
+  const sw = e.target.closest('[data-sw]'); if (sw) { const [tk, li] = sw.dataset.sw.split(':'); openSwap(tk, +li, swDate); return; }
+  const swd = e.target.closest('[data-swd]'); if (swd) { swDate = new Date(swd.dataset.swd + 'T00:00'); renderSwap(); return; }
   const card = e.target.closest('[data-t]'); if (card && mode === 'guru') { const [a, b] = card.dataset.t.split(':'); const tk = b == null ? 'T1' : a, li = +(b == null ? a : b); openSwap(tk, li); return; }
   if (e.target.closest('[data-swclose]') || e.target.matches('[data-swscrim]')) { q('[data-layer]').innerHTML = ''; return; }
   const cp = e.target.closest('[data-copy]'); if (cp) { navigator.clipboard.writeText(cp.dataset.copy).then(() => toast('Message copied'), () => toast('Could not copy')); return; }
@@ -206,11 +212,34 @@ const dms = d => `${DAYS_MS[(d.getDay() + 6) % 7]} ${d.getDate()}/${d.getMonth()
 const tkAt = date => { const r = window.KMBJ.weekType(P.rotation, date); return r === null ? 'T1' : r.break ? null : (P[r] ? r : 'T1'); };
 function busy(t, date, s, e) { const tk = tkAt(date); if (!tk) return false; const wd = (date.getDay() + 6) % 7;
   return P[tk].lessons.some(l => l.d === wd && l.s < e && s < l.e && l.rows.some(r => r.teachers.includes(t))); }
-function openSwap(tk, li) {
+function nextSchoolDay(d) { d = new Date(d.getFullYear(), d.getMonth(), d.getDate()); while ((d.getDay() + 6) % 7 > 4) d = addD(d, 1); return d; }
+function renderSwap() {
+  q('[data-ctl]').hidden = true;
+  swDate = swDate || nextSchoolDay(new Date());
+  const T0 = V0(), myName = T0.teachers[sel] || sel;
+  q('[data-title]').textContent = 'Find a swap';
+  q('[data-subtitle]').innerHTML = `<span class="pill t">${esc(myName)}</span><span>On leave or going on a course? Choose the day, then the lesson.</span>`;
+  const tk = tkAt(swDate), wd = (swDate.getDay() + 6) % 7;
+  const step = n => { let d = addD(swDate, n); while ((d.getDay() + 6) % 7 > 4) d = addD(d, n); return d; };
+  const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  let h = `<div class="swbar"><button class="ib" type="button" data-swd="${iso(step(-1))}" aria-label="Previous day">‹</button>
+    <input type="date" data-swdate value="${iso(swDate)}" aria-label="Date"><button class="ib" type="button" data-swd="${iso(step(1))}" aria-label="Next day">›</button>
+    <b>${esc(swDate.toLocaleDateString('en-MY', { weekday: 'long', day: 'numeric', month: 'long' }))}</b>${tk && P.T2 ? `<span class="pill">${tk} week</span>` : ''}</div>`;
+  if (wd > 4) h += '<div class="empty"><b>Weekend</b>Choose a weekday.</div>';
+  else if (!tk) h += `<div class="empty"><b>${esc(window.KMBJ.weekType(P.rotation, swDate).break)}</b>No classes this week.</div>`;
+  else {
+    const ls = P[tk].lessons.map((l, li) => ({ l, li })).filter(x => x.l.d === wd && x.l.rows.some(r => r.teachers.includes(sel)));
+    if (!ls.length) h += '<div class="empty"><b>No classes on this day</b>Nothing to swap — choose another day.</div>';
+    else h += `<p class="note" style="margin:4px 0 10px">Tap the lesson you cannot teach.</p><div class="agenda">` + ls.map(({ l, li }) => { const rs = l.rows.filter(r => r.teachers.includes(sel));
+      return `<button class="ag-it" type="button" data-sw="${tk}:${li}" style="--c:${V.colorOf(rs[0].subj)}"><span class="tm"><b>${hm(l.s)}</b><span>${hm(l.e)}</span></span><span class="tx"><b>${esc(rs.map(r => r.subj).join(' · '))}</b><span>${esc(rs.map(r => r.classes.join('/')).join(' · '))}${rs.some(r => r.room) ? ' · ' + esc([...new Set(rs.map(r => r.room).filter(Boolean))].join('/')) : ''}</span></span></button>`; }).join('') + '</div>';
+  }
+  q('[data-content]').innerHTML = h;
+}
+function openSwap(tk, li, onDate) {
   const T = P[tk], L = T.lessons[li], me = sel; if (!L) return;
   const mine = L.rows.filter(r => r.teachers.includes(me)); if (!mine.length) return;
   const C = [...new Set(mine.flatMap(r => r.classes))].sort().join('/');
-  const date = addD(V.mondayOf(cursor), L.d), today = new Date(new Date().toDateString());
+  const date = onDate || addD(V.mondayOf(cursor), L.d), today = new Date(new Date().toDateString());
   const nm = t => T.teachers[t] || t;
   const out = [];
   for (let i = 0; i < 14; i++) {
@@ -245,6 +274,7 @@ function openSwap(tk, li) {
     ${no.length ? `<details class="sw-no"><summary>Not possible (${no.length})</summary>${no.map(row).join('')}</details>` : ''}
   </div></div>`;
 }
+document.addEventListener('change', e => { if (e.target.matches('[data-swdate]') && e.target.value) { swDate = new Date(e.target.value + 'T00:00'); renderSwap(); } });
 q('[data-pick]').onchange = e => { sel = e.target.value; mem.set('kmbv.guru.' + mode, sel); renderView(); };
 addEventListener('hashchange', () => P && render());
 /* install to home screen */
