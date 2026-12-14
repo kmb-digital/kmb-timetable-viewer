@@ -96,7 +96,7 @@
 <script src="config.js?v=2"></script>
 <script src="view.js?v=1"></script>
 <script src="rot.js?v=1"></script>
-<script src="asc.js?v=1"></script>
+<script src="asc.js?v=2"></script>
 <script>
 {
 const V = window.KMBV, A = window.ASC, esc = V.esc, q = s => document.querySelector(s), qa = s => [...document.querySelectorAll(s)];
@@ -108,7 +108,7 @@ if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.clo
 
 /* draft = {T1: extracted, T2: extracted, files:{T1:{t,c},T2:{…}}, rotation:{start,breaks}, groups:[…], fullNames:{}} */
 let S = null, dirty = false, mode = 'import', pubAt = null;
-const empty = () => ({ T1: null, T2: null, files: {}, rotation: { start: '', breaks: [] }, groups: [], fullNames: {} });
+const empty = () => ({ T1: null, T2: null, files: {}, rotation: { start: '', breaks: [] }, groups: [], fullNames: {}, roomMap: {} });
 const save = () => { dirty = true; if (!mem.set('kmbv.admin', JSON.stringify(S))) toast('Draft too big for this browser — publish to keep it'); status(); };
 const TKS = () => ['T1', 'T2'].filter(k => S[k]);
 const cols = () => (S.T1 || S.T2 || {}).cols || [];
@@ -117,16 +117,17 @@ const IC = {
   import: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M12 18v-6M9 15l3 3 3-3"/></svg>',
   rot: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>',
   bells: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  rooms: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V4a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v17M2 21h20"/><circle cx="15" cy="12" r="1"/></svg>',
   names: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M17 11h5M19.5 8.5v5"/></svg>',
   preview: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>'
 };
-const LBL = { import: 'PDF files', rot: 'T1 / T2 weeks', bells: 'Bell times', names: 'Teacher names', preview: 'Preview' };
-const SHORT = { import: 'PDF', rot: 'Weeks', bells: 'Bells', names: 'Names', preview: 'Preview' };
+const LBL = { import: 'PDF files', rot: 'T1 / T2 weeks', bells: 'Bell times', names: 'Teacher names', rooms: 'Rooms', preview: 'Preview' };
+const SHORT = { import: 'PDF', rot: 'Weeks', bells: 'Bells', names: 'Names', rooms: 'Rooms', preview: 'Preview' };
 
 /* ---------- build the published timetable ---------- */
 function built() {
   const out = { rotation: { start: S.rotation.start || null, breaks: (S.rotation.breaks || []).filter(b => b.from && b.to) } };
-  for (const k of TKS()) out[k] = A.assemble(S[k], { groups: S.groups, fullNames: S.fullNames });
+  for (const k of TKS()) out[k] = A.assemble(S[k], { groups: S.groups, fullNames: S.fullNames, roomMap: S.roomMap || {} });
   if (!out.T1 && out.T2) { out.T1 = out.T2; delete out.T2; }
   out.label = S.label || (S.T1 || S.T2).title || 'Timetable';
   return out;
@@ -139,14 +140,14 @@ function status() {
   d.className = API && !dirty && pubAt ? 'on' : '';
 }
 function renderNav() {
-  const ms = ['import', 'rot', 'bells', 'names', 'preview'];
+  const ms = ['import', 'rot', 'bells', 'names', 'rooms', 'preview'];
   q('[data-nav]').innerHTML = ms.map(m => `<button class="navbtn" type="button" data-mode="${m}" ${m === mode ? 'aria-current="page"' : ''}>${IC[m]}${LBL[m]}${m === 'import' && !S.T1 && !S.T2 ? '<span class="n">!</span>' : ''}</button>`).join('');
   q('[data-bnav]').innerHTML = ms.map(m => `<button type="button" data-mode="${m}" ${m === mode ? 'aria-current="page"' : ''}>${IC[m]}${SHORT[m]}</button>`).join('');
 }
 function render() {
   renderNav(); status();
   q('[data-title]').textContent = LBL[mode];
-  ({ import: rImport, rot: rRot, bells: rBells, names: rNames, preview: rPreview })[mode]();
+  ({ import: rImport, rot: rRot, bells: rBells, names: rNames, rooms: rRooms, preview: rPreview })[mode]();
 }
 
 function slotHTML(k) {
@@ -224,6 +225,21 @@ function rNames() {
     <div class="st-wrap nm"><table class="st-tbl"><thead><tr><th class="st-n">#</th><th>Name in aSc</th><th>Name shown to teachers</th></tr></thead><tbody data-nbody></tbody></table></div>`;
   const draw = () => { const ql = nq.toLowerCase(); q('[data-nbody]').innerHTML = names.filter(n => (n + ' ' + (S.fullNames[n] || '')).toLowerCase().includes(ql)).map((n, i) => `<tr><td class="st-n">${i + 1}</td><td><span class="ro"><b>${esc(n)}</b></span></td><td><input data-fn="${esc(n)}" value="${esc(S.fullNames[n] || '')}" placeholder="${esc(A.tidyName(n))}"></td></tr>`).join(''); };
   draw(); q('[data-nq]').oninput = e => { nq = e.target.value; draw(); };
+}
+
+function rRooms() {
+  S.roomMap = S.roomMap || {};
+  const n = {}; TKS().forEach(k => Object.entries(A.roomList(S[k])).forEach(([r, c]) => n[r] = (n[r] || 0) + c));
+  const list = Object.keys(n).sort();
+  q('[data-subtitle]').innerHTML = '<span>Rooms read from the PDF. Notes and teacher names are already left out.</span>';
+  if (!list.length) { q('[data-content]').innerHTML = '<div class="empty"><b>No rooms yet</b>Upload the aSc Teachers PDF first.</div>'; return; }
+  const names = [...new Set(list.map(r => S.roomMap[r] !== undefined && S.roomMap[r] !== '' ? S.roomMap[r] : r))].sort();
+  q('[data-content]').innerHTML = `<div class="st-help">To make names consistent, type the name teachers should see — e.g. <code>ESSLABLAMA1</code> → <code>ESSLAB LAMA 1</code>. Give two rooms the <b>same name</b> to merge them. Untick <b>Room</b> if it is not a real room.</div>
+    <div class="st-wrap"><table class="st-tbl"><thead><tr><th class="st-n">#</th><th>In aSc PDF</th><th>Lessons</th><th>Shown to teachers as</th><th>Room</th></tr></thead><tbody>${list.map((r, i) => {
+      const v = S.roomMap[r], off = v === '';
+      return `<tr${off ? ' style="opacity:.55"' : ''}><td class="st-n">${i + 1}</td><td><span class="ro"><b>${esc(r)}</b></span></td><td>${n[r]}</td><td><input list="dl-r" data-rm2="${esc(r)}" value="${esc(v || '')}" placeholder="${esc(r)}"${off ? ' disabled' : ''} style="width:220px"></td><td><input type="checkbox" data-roff="${esc(r)}"${off ? '' : ' checked'} aria-label="Is a room" style="width:18px;height:18px;min-height:0;padding:0;accent-color:var(--navy)"></td></tr>`; }).join('')}</tbody></table></div>
+    <datalist id="dl-r">${names.map(r => `<option value="${esc(r)}">`).join('')}</datalist>
+    <p class="note">${names.length} rooms shown to teachers.</p>`;
 }
 
 /* preview: the same calendar teachers get */
@@ -315,7 +331,7 @@ async function publish() {
 async function doPublish(archive) {
   qa('[data-pub]').forEach(b => b.disabled = true);
   try {
-    const src = { T1: S.T1, T2: S.T2, files: S.files, rotation: S.rotation, groups: S.groups, fullNames: S.fullNames, label: S.label };
+    const src = { T1: S.T1, T2: S.T2, files: S.files, rotation: S.rotation, groups: S.groups, fullNames: S.fullNames, roomMap: S.roomMap || {}, label: S.label };
     const j = await api('POST', { action: 'terbit', key: getKey(), published: built(), source: src, archive });
     dirty = false; pubAt = j.at; mem.set('kmbv.admin', JSON.stringify(S)); mem.set('kmbv.dirty', ''); status();
     toast(archive ? 'Published — the previous timetable is now in History' : 'Published — teachers can see it now');
@@ -369,6 +385,8 @@ document.addEventListener('change', e => {
   if (t.matches('[data-g]')) { const [i, f] = t.dataset.g.split(':'), g = S.groups[+i]; if (f[0] === 't' && f !== 'times') { g.times = g.times || cols().map(c => c.label); g.times[+f.slice(1)] = t.value.trim(); } else g[f] = t.value.trim(); save(); rBells(); return; }
   if (t.matches('[data-fn]')) { const n = t.dataset.fn; if (t.value.trim()) S.fullNames[n] = t.value.trim(); else delete S.fullNames[n]; save(); return; }
   if (t.matches('[data-pwho]')) { pv.who = t.value; rPreview(); return; }
+  if (t.matches('[data-rm2]')) { const r = t.dataset.rm2, v = t.value.trim().toUpperCase(); if (v && v !== r) S.roomMap[r] = v; else delete S.roomMap[r]; save(); rRooms(); return; }
+  if (t.matches('[data-roff]')) { const r = t.dataset.roff; if (t.checked) delete S.roomMap[r]; else S.roomMap[r] = ''; save(); rRooms(); return; }
 });
 ['dragover', 'dragleave', 'drop'].forEach(ev => document.addEventListener(ev, e => { const d = e.target.closest && e.target.closest('.drop'); qa('.drop.over').forEach(x => x !== d && x.classList.remove('over')); if (d) d.classList.toggle('over', ev === 'dragover'); }));
 addEventListener('beforeunload', e => { if (dirty && API) { e.preventDefault(); e.returnValue = ''; } });

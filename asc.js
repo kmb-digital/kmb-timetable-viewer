@@ -320,8 +320,22 @@
   }
 
   /* extracted rows + settings → published timetable (same format the viewer reads) */
+  /* room text → clean room name: drop notes ("Seluruh kelas/") and teacher names read as rooms, then apply the admin's renames */
+  function roomCleaner(ex, map) {
+    map = map || {};
+    const names = new Set(), words = new Set();
+    for (const n of ex.names || []) { names.add(sk(n)); for (const w of U(n).split(/[\s.()]+/)) if (w.length >= 4) words.add(w); }
+    const clean = r => String(r || '').split('/').map(p => p.trim()).filter(p => p && !/[a-z]/.test(p) && !names.has(sk(p)) && !words.has(U(p)));
+    return r => [...new Set(clean(r).map(p => Object.prototype.hasOwnProperty.call(map, p) ? map[p] : p).filter(Boolean))].join('/');
+  }
+  function roomList(ex, map) {   // [{raw, n}] after the automatic clean, before renames
+    const c = roomCleaner(ex, {}), n = {};
+    for (const r of ex.rows) for (const p of c(r.room).split('/').filter(Boolean)) n[p] = (n[p] || 0) + 1;
+    return n;
+  }
   function assemble(ex, opt) {
     opt = opt || {};
+    const roomOf = roomCleaner(ex, opt.roomMap);
     const cols = ex.cols, overlap = (a, b) => a.some(x => b.includes(x));
     const groups = (opt.groups || []).map(g => Object.assign({}, g, { pre: String(g.match || '').toUpperCase().split(/[\s,;]+/).filter(Boolean) }));
     const groupOf = code => groups.find(g => g.pre.some(p => code.startsWith(p)));
@@ -341,7 +355,7 @@
         const grp = [list[i]];
         for (let j = i + 1; j < list.length; j++) if (!used.has(j) && grp.some(x => x.classes.length && overlap(x.classes, list[j].classes))) { used.add(j); grp.push(list[j]); }
         const L = grp[0];
-        lessons.push({ d: L.d, s: L.s, e: L.e, codes: L.cols.map(String), rows: grp.map(r => ({ classes: r.classes, subj: r.subj, teachers: r.teachers, room: r.room, prog: r.g ? r.g.prog : '', yr: r.g ? r.g.yr : '' })) });
+        lessons.push({ d: L.d, s: L.s, e: L.e, codes: L.cols.map(String), rows: grp.map(r => ({ classes: r.classes, subj: r.subj, teachers: r.teachers, room: roomOf(r.room), prog: r.g ? r.g.prog : '', yr: r.g ? r.g.yr : '' })) });
       }
     }
     lessons.sort((a, b) => a.d - b.d || a.s - b.s);
@@ -379,7 +393,7 @@
     }).join(' ').replace(/\s+\./g, '.').trim();
   }
 
-  const api = { tidyName, rawPage, grid, cellsOf, readDoc, build, assemble, parseTime, canonSubject, stripNames, defaultGroups };
+  const api = { roomList, tidyName, rawPage, grid, cellsOf, readDoc, build, assemble, parseTime, canonSubject, stripNames, defaultGroups };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.ASC = api;
 })(typeof self !== 'undefined' ? self : this);
