@@ -7,4 +7,4 @@ Teacher timetable viewer for Kolej MARA Banting. The Timetable Unit keeps buildi
 - `asc.js` — aSc PDF reader · `rot.js` — T1/T2 rotation · `view.js`, `kmb.css` — shared calendar UI
 - `apps-script/Code.gs` — backend · `PANDUAN.md` — setup guide (Malay)
 
-Developed by the Digitalisation in Teaching & Learning Unit, KMB.
+Developed by the Digitalization in Teaching & Learning Unit, KMB.
