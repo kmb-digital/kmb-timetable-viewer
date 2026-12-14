@@ -29,7 +29,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="kmb.css?v=5">
+<link rel="stylesheet" href="kmb.css?v=6">
 </head>
 <body>
 <div class="app">
@@ -272,6 +272,26 @@ function openSwap(tk, li, onDate) {
   const times = [...new Set(out.map(o => o.L2.s))].sort((a, b) => a - b);
   const hidden = o => avKey(o).some(k => AV[k]);
   const ok = out.filter(o => o.ok && !hidden(o)), no = out.filter(o => !o.ok), nh = out.filter(o => o.ok && hidden(o)).length;
+  /* 3-way: X = my slot. C takes X, B takes C's slot Z, I take B's slot Y. Same class(es) throughout. */
+  const tri = [];
+  const opts = out.filter((o, i, a) => a.findIndex(p => p.x === o.x && p.L2 === o.L2 && +p.D === +o.D) === i);
+  for (const y of opts) {                       // y: lesson of B that I take
+    if (!y.meFree || hidden(y)) continue;
+    for (const z of opts) {                     // z: lesson of C that B takes
+      if (z.x === y.x || (+z.D === +y.D && z.L2 === y.L2)) continue;
+      if (!z.xFree) continue;                   // C free at my slot X
+      if (busy(y.x, z.D, z.L2.s, z.L2.e)) continue;   // B free at C's slot Z
+      if (+z.D === +y.D && z.L2.s < y.L2.e && y.L2.s < z.L2.e) continue;
+      tri.push({ B: y.x, C: z.x, y, z, miss: (y.L2.e - y.L2.s !== L.e - L.s) + (z.L2.e - z.L2.s !== L.e - L.s) });
+    }
+  }
+  const direct = new Set(ok.map(o => o.x));
+  const tri2 = tri.filter(t => !(direct.has(t.B) && direct.has(t.C))).sort((a, b) => a.miss - b.miss || Math.max(a.y.D, a.z.D) - Math.max(b.y.D, b.z.D) || a.y.D - b.y.D);
+  const msg3 = t => `Salam ${nm(t.B)} & ${nm(t.C)}, boleh kita tukar kelas ${C} bertiga?\n• ${nm(t.C)} masuk ${mySubj} saya: ${dms(date)}, ${hm(L.s)}–${hm(L.e)}\n• ${nm(t.B)} masuk ${t.z.r.subj} ${nm(t.C)}: ${dms(t.z.D)}, ${hm(t.z.L2.s)}–${hm(t.z.L2.e)}\n• Saya masuk ${t.y.r.subj} ${nm(t.B)}: ${dms(t.y.D)}, ${hm(t.y.L2.s)}–${hm(t.y.L2.e)}\nTerima kasih 🙏`;
+  const ln = (who, what, D, l) => `<li><b>${esc(who)}</b> → ${esc(what)} · ${esc(dkey(D))} · ${hm(l.s)}–${hm(l.e)}</li>`;
+  const row3 = t => `<div class="sw tri"><div class="sw-m"><b>${esc(nm(t.B))} + ${esc(nm(t.C))}</b><ol>${ln(nm(t.C), 'your ' + mySubj, date, L)}${ln(nm(t.B), nm(t.C) + "'s " + t.z.r.subj, t.z.D, t.z.L2)}${ln('You', nm(t.B) + "'s " + t.y.r.subj, t.y.D, t.y.L2)}</ol><small>✓ All three are free${t.miss ? ' · lesson lengths differ' : ''}</small></div>
+      <div class="sw-a"><a class="btn" href="https://wa.me/?text=${encodeURIComponent(msg3(t))}" target="_blank" rel="noopener">WhatsApp</a><button class="btn ghost" type="button" data-copy="${esc(msg3(t))}">Copy</button></div></div>`;
+  const triHTML = tri2.length ? `<details class="sw-no sw-3"${ok.length ? '' : ' open'}><summary>3-way swaps (${Math.min(tri2.length, 20)}${tri2.length > 20 ? ' of ' + tri2.length : ''})</summary><p class="note">When a direct swap doesn't work: one teacher takes your lesson, you take another's, and the third teacher fills the gap.</p>${tri2.slice(0, 20).map(row3).join('')}</details>` : '';
   const chip = (k, lab) => `<label class="av${AV[k] ? ' on' : ''}"><input type="checkbox" data-av="${k}"${AV[k] ? ' checked' : ''}>${lab}</label>`;
   const avoidHTML = `<fieldset class="avoid"><legend>Hide swaps I don't want — times</legend>${times.map(t => chip('t' + t, hm(t))).join('')}</fieldset>
     <fieldset class="avoid"><legend>— and days</legend>${['Mon', 'Tue', 'Wed', 'Thu', 'Fri'].map((d, i) => chip('d' + i, d)).join('')}</fieldset>`;
@@ -279,7 +299,8 @@ function openSwap(tk, li, onDate) {
     <div class="sw-me" style="--c:${V.colorOf(mine[0].subj)}"><b>${esc(mySubj)} · ${esc(C)}</b><span>${esc(dkey(date))} · ${hm(L.s)}–${hm(L.e)}${P.T2 ? ' · ' + tk : ''}</span></div>
     <p>Teachers of <b>${esc(C)}</b> this week and next week. A swap works when they are free at your time and you are free at theirs. Agree with them first, then tell the class — the published timetable does not change.</p>
     ${avoidHTML}
-    ${ok.length ? `<h4 class="sw-h">${ok.length} possible swap${ok.length > 1 ? 's' : ''}${nh ? ` <small>· ${nh} hidden</small>` : ''}</h4>${ok.map(row).join('')}` : `<div class="empty" style="padding:18px"><b>No clash-free swap found</b>${nh ? `${nh} hidden by your choices above.` : 'Ask a relief teacher instead.'}</div>`}
+    ${ok.length ? `<h4 class="sw-h">${ok.length} possible swap${ok.length > 1 ? 's' : ''}${nh ? ` <small>· ${nh} hidden</small>` : ''}</h4>${ok.map(row).join('')}` : `<div class="empty" style="padding:18px"><b>No direct swap found</b>${nh ? `${nh} hidden by your choices above. ` : ''}${tri2.length ? 'See the 3-way swaps below.' : 'Ask a relief teacher instead.'}</div>`}
+    ${triHTML}
     ${no.length ? `<details class="sw-no"><summary>Not possible (${no.length})</summary>${no.map(row).join('')}</details>` : ''}
   </div></div>`;
 }

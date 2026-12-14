@@ -349,3 +349,6 @@ button.ag-it{cursor:pointer}
 .av input{position:absolute;opacity:0;pointer-events:none}
 .av.on{background:#FDECEC;border-color:#E7A9AD;color:var(--crimson);text-decoration:line-through}
 .sw-h small{font-weight:600;color:var(--muted)}
+.sw.tri ol{margin:6px 0 4px;padding-left:18px;font-size:13px;color:var(--ink2)}
+.sw.tri ol li{margin:2px 0}.sw.tri ol b{color:var(--ink)}
+.sw-3 summary{color:var(--navy)}
