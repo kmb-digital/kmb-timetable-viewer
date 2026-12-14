@@ -29,7 +29,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="kmb.css?v=4">
+<link rel="stylesheet" href="kmb.css?v=5">
 </head>
 <body>
 <div class="app">
@@ -235,7 +235,10 @@ function renderSwap() {
   }
   q('[data-content]').innerHTML = h;
 }
+let AV = (() => { try { return JSON.parse(mem.get('kmbv.avoid') || '{}'); } catch (e) { return {}; } })(), lastSwap = null;
+const avKey = o => ['t' + o.L2.s, 'd' + (o.D.getDay() + 6) % 7];
 function openSwap(tk, li, onDate) {
+  lastSwap = [tk, li, onDate];
   const T = P[tk], L = T.lessons[li], me = sel; if (!L) return;
   const mine = L.rows.filter(r => r.teachers.includes(me)); if (!mine.length) return;
   const C = [...new Set(mine.flatMap(r => r.classes))].sort().join('/');
@@ -266,15 +269,22 @@ function openSwap(tk, li, onDate) {
   const row = o => `<div class="sw${o.ok ? '' : ' no'}"><div class="sw-m"><b>${esc(nm(o.x))}</b><span>${esc(o.r.subj)} · ${esc(dkey(o.D))} · ${hm(o.L2.s)}–${hm(o.L2.e)}${o.L2.e - o.L2.s !== L.e - L.s ? ` <em>(${o.L2.e - o.L2.s} min · yours ${L.e - L.s} min)</em>` : ''}</span>
       <small>${o.ok ? '✓ Both of you are free' : [o.xFree ? '' : `${esc(nm(o.x))} has a class at your time`, o.meFree ? '' : 'You have a class at that time'].filter(Boolean).join(' · ')}</small></div>
       ${o.ok ? `<div class="sw-a"><a class="btn" href="https://wa.me/?text=${encodeURIComponent(msg(o))}" target="_blank" rel="noopener">WhatsApp</a><button class="btn ghost" type="button" data-copy="${esc(msg(o))}">Copy</button></div>` : ''}</div>`;
-  const ok = out.filter(o => o.ok), no = out.filter(o => !o.ok);
+  const times = [...new Set(out.map(o => o.L2.s))].sort((a, b) => a - b);
+  const hidden = o => avKey(o).some(k => AV[k]);
+  const ok = out.filter(o => o.ok && !hidden(o)), no = out.filter(o => !o.ok), nh = out.filter(o => o.ok && hidden(o)).length;
+  const chip = (k, lab) => `<label class="av${AV[k] ? ' on' : ''}"><input type="checkbox" data-av="${k}"${AV[k] ? ' checked' : ''}>${lab}</label>`;
+  const avoidHTML = `<fieldset class="avoid"><legend>Hide swaps I don't want — times</legend>${times.map(t => chip('t' + t, hm(t))).join('')}</fieldset>
+    <fieldset class="avoid"><legend>— and days</legend>${['Mon', 'Tue', 'Wed', 'Thu', 'Fri'].map((d, i) => chip('d' + i, d)).join('')}</fieldset>`;
   q('[data-layer]').innerHTML = `<div class="scrim" data-swscrim><div class="dlg" role="dialog" aria-label="Swap this lesson"><div class="dlg-h"><h3>Swap this lesson</h3><button class="x" type="button" data-swclose aria-label="Close">✕</button></div>
     <div class="sw-me" style="--c:${V.colorOf(mine[0].subj)}"><b>${esc(mySubj)} · ${esc(C)}</b><span>${esc(dkey(date))} · ${hm(L.s)}–${hm(L.e)}${P.T2 ? ' · ' + tk : ''}</span></div>
     <p>Teachers of <b>${esc(C)}</b> this week and next week. A swap works when they are free at your time and you are free at theirs. Agree with them first, then tell the class — the published timetable does not change.</p>
-    ${ok.length ? `<h4 class="sw-h">${ok.length} possible swap${ok.length > 1 ? 's' : ''}</h4>${ok.map(row).join('')}` : '<div class="empty" style="padding:18px"><b>No clash-free swap found</b>Ask a relief teacher instead.</div>'}
+    ${avoidHTML}
+    ${ok.length ? `<h4 class="sw-h">${ok.length} possible swap${ok.length > 1 ? 's' : ''}${nh ? ` <small>· ${nh} hidden</small>` : ''}</h4>${ok.map(row).join('')}` : `<div class="empty" style="padding:18px"><b>No clash-free swap found</b>${nh ? `${nh} hidden by your choices above.` : 'Ask a relief teacher instead.'}</div>`}
     ${no.length ? `<details class="sw-no"><summary>Not possible (${no.length})</summary>${no.map(row).join('')}</details>` : ''}
   </div></div>`;
 }
-document.addEventListener('change', e => { if (e.target.matches('[data-swdate]') && e.target.value) { swDate = new Date(e.target.value + 'T00:00'); renderSwap(); } });
+document.addEventListener('change', e => { if (e.target.matches('[data-av]')) { const k = e.target.dataset.av; if (e.target.checked) AV[k] = 1; else delete AV[k]; mem.set('kmbv.avoid', JSON.stringify(AV)); const sc = q('.scrim .dlg') && q('.scrim .dlg').scrollTop; openSwap(...lastSwap); if (q('.scrim .dlg')) q('.scrim .dlg').scrollTop = sc; return; }
+  if (e.target.matches('[data-swdate]') && e.target.value) { swDate = new Date(e.target.value + 'T00:00'); renderSwap(); } });
 q('[data-pick]').onchange = e => { sel = e.target.value; mem.set('kmbv.guru.' + mode, sel); renderView(); };
 addEventListener('hashchange', () => P && render());
 /* install to home screen */

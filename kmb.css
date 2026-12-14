@@ -343,3 +343,9 @@ button.ag-it{cursor:pointer}
 .swbar .ib{width:40px;height:40px;font-size:20px;border:1px solid var(--line2);border-radius:10px;background:#fff}
 .swbar b{font-size:15px;margin-left:4px}
 .agenda{display:grid;gap:8px}
+.avoid{border:0;padding:0;margin:10px 0 0;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.avoid legend{float:left;width:100%;font-size:12.5px;font-weight:700;color:var(--muted);padding:0;margin-bottom:4px}
+.av{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line2);border-radius:999px;padding:4px 11px;font-size:12.5px;font-weight:700;background:#fff;cursor:pointer;user-select:none}
+.av input{position:absolute;opacity:0;pointer-events:none}
+.av.on{background:#FDECEC;border-color:#E7A9AD;color:var(--crimson);text-decoration:line-through}
+.sw-h small{font-weight:600;color:var(--muted)}
