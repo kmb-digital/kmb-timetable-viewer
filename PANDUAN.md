@@ -54,7 +54,15 @@ Pensyarah buka jadual sendiri ▸ **tekan kelas** yang hendak ditukar. App senar
 
 Pertukaran tidak direkod dan jadual yang diterbitkan tidak berubah — ia hanya untuk hari/minggu itu.
 
-## D. Nota
+## D. Jadual baharu dan History
+
+Bila tekan **Publish**, pilih:
+- **An update to the current timetable** — pembetulan (nama, bell times, cuti). Menggantikan jadual semasa.
+- **A new timetable** — contohnya jadual Jan 2027. Jadual semasa disimpan dalam **History** dahulu, kemudian jadual baharu diterbitkan.
+
+Pensyarah buka menu **History** untuk melihat jadual lama (paparan sama — guru, kelas, bilik), dan **← Back to current** untuk kembali. Beri setiap jadual nama yang jelas semasa Publish (cth. *Semester 1 2027*).
+
+## E. Nota
 
 - Hanya **PDF asal dari aSc** boleh dibaca. PDF imbasan atau gambar skrin tidak boleh.
 - Jika aSc menukar susun atur PDF, pembaca mungkin perlu dikemas kini. Hantar PDF tu kepada Claude.

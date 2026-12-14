@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="kmb.css?v=6">
+<link rel="stylesheet" href="kmb.css?v=7">
 <style>
 .tslots{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
 .slot h3{display:flex;align-items:center;gap:10px}
@@ -39,6 +39,9 @@
 .wkl i{font-style:normal;font-weight:800;border-radius:6px;padding:0 7px}
 .wkl i.T1{background:var(--navy);color:#fff}.wkl i.T2{background:var(--crimson);color:#fff}.wkl i.brk{background:var(--sand);color:var(--muted)}
 .nm input{width:min(340px,60vw)}
+.rad{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line2);border-radius:12px;padding:10px 12px;margin-top:8px;cursor:pointer;font-weight:400;text-transform:none;letter-spacing:0}
+.rad input{margin-top:3px}.rad b{display:block;font-size:14px;color:var(--ink)}.rad small{display:block;font-size:12.5px;color:var(--muted)}
+.rad:has(input:checked){border-color:var(--accent);background:var(--accent-tint)}
 @media (max-width:720px){.isteps{display:none}.gt input{width:120px}}
 </style>
 </head>
@@ -125,6 +128,7 @@ function built() {
   const out = { rotation: { start: S.rotation.start || null, breaks: (S.rotation.breaks || []).filter(b => b.from && b.to) } };
   for (const k of TKS()) out[k] = A.assemble(S[k], { groups: S.groups, fullNames: S.fullNames });
   if (!out.T1 && out.T2) { out.T1 = out.T2; delete out.T2; }
+  out.label = S.label || (S.T1 || S.T2).title || 'Timetable';
   return out;
 }
 
@@ -299,12 +303,22 @@ async function publish() {
   if (S.T2 && !S.rotation.start) { mode = 'rot'; render(); return toast('Set the first T1 week before publishing'); }
   if (!API) { mem.set('kmbv.pub', JSON.stringify(Object.assign(built(), { at: new Date().toISOString() }))); dirty = false; pubAt = new Date().toISOString(); status(); return toast('Saved in this browser only — connect Apps Script to publish for everyone'); }
   if (!getKey()) return askKey(publish);
+  const def = S.label || (S.T1 || S.T2).title || '';
+  q('[data-layer]').innerHTML = `<div class="scrim" data-scrim><form class="dlg sm" data-pf><div class="dlg-h"><h3>Publish to teachers</h3><button class="x" type="button" data-close aria-label="Close">✕</button></div>
+    <div class="fld"><label for="plab">Timetable name</label><input id="plab" value="${esc(def)}" placeholder="e.g. Semester 1 2027 (from 4 Jan)"></div>
+    ${pubAt ? `<div class="fld"><label>What is this?</label>
+      <label class="rad"><input type="radio" name="pk" value="upd" checked><span><b>An update to the current timetable</b><small>Fixes, names, bell times — replaces what teachers see now.</small></span></label>
+      <label class="rad"><input type="radio" name="pk" value="new"><span><b>A new timetable</b><small>The current one is kept in History, so teachers can still look back at it.</small></span></label></div>` : ''}
+    <button class="btn navy" style="width:100%;justify-content:center;height:44px">Publish</button></form></div>`;
+  q('[data-pf]').onsubmit = e => { e.preventDefault(); S.label = q('#plab').value.trim() || def; const r = q('[name=pk]:checked'); q('[data-layer]').innerHTML = ''; doPublish(!!r && r.value === 'new'); };
+}
+async function doPublish(archive) {
   qa('[data-pub]').forEach(b => b.disabled = true);
   try {
-    const src = { T1: S.T1, T2: S.T2, files: S.files, rotation: S.rotation, groups: S.groups, fullNames: S.fullNames };
-    const j = await api('POST', { action: 'terbit', key: getKey(), published: built(), source: src });
+    const src = { T1: S.T1, T2: S.T2, files: S.files, rotation: S.rotation, groups: S.groups, fullNames: S.fullNames, label: S.label };
+    const j = await api('POST', { action: 'terbit', key: getKey(), published: built(), source: src, archive });
     dirty = false; pubAt = j.at; mem.set('kmbv.admin', JSON.stringify(S)); mem.set('kmbv.dirty', ''); status();
-    toast('Published — teachers can see it now');
+    toast(archive ? 'Published — the previous timetable is now in History' : 'Published — teachers can see it now');
   } catch (e) { toast(e.message); if (/kunci|key/i.test(e.message)) askKey(publish); }
   qa('[data-pub]').forEach(b => b.disabled = false);
 }

@@ -4,7 +4,9 @@
  *
  * GET  ?action=jadual   → published timetable (teacher view)
  * GET  ?action=sumber   → data read from the aSc PDFs + settings (import page)
- * POST {action:'terbit', key, published, source}
+ * GET  ?action=arkib    → list of past timetables;  ?action=arkib&id=…  → one past timetable
+ * POST {action:'terbit', key, published, source, archive}   archive:true keeps the current one in history first
+ * POST {action:'padamArkib', key, id}
  *
  * The admin key is kept in Script Properties (ADMIN_KEY). Run tetapkanKunci() once.
  */
@@ -18,6 +20,9 @@ function doGet(e) {
     const out = { ok: true };
     if (action === 'jadual') {
       out.published = readJson_('_TERBIT');
+    } else if (action === 'arkib') {
+      if (p.id) out.published = readJson_('_ARKIB_' + String(p.id).replace(/[^A-Za-z0-9]/g, ''));
+      else out.list = listArchive_();
     } else if (action === 'sumber') {
       const s = readJson_('_SUMBER');
       out.at = s ? s.at : null;
@@ -40,13 +45,20 @@ function doPost(e) {
     const at = new Date().toISOString();
     if (b.action === 'terbit') {
       if (!b.published || !b.published.T1) throw new Error('No timetable to publish.');
+      if (b.archive) archiveCurrent_();
       writeJson_('_TERBIT', Object.assign({}, b.published, { at: at }));
       writeJson_('_SUMBER', { source: b.source || null, at: at });
       ['T1', 'T2'].forEach(function (k) { writeLessons_('JADUAL_' + k, b.published[k]); });
+    } else if (b.action === 'padamArkib') {
+      const id = String(b.id || '').replace(/[^A-Za-z0-9]/g, '');
+      const ss = SpreadsheetApp.getActive(), sh = ss.getSheetByName('_ARKIB_' + id);
+      if (sh) ss.deleteSheet(sh);
+      const ix = hidden_('_ARKIB'), v = ix.getDataRange().getValues();
+      for (let i = v.length - 1; i >= 0; i--) if (String(v[i][0]) === id) ix.deleteRow(i + 1);
     } else {
       throw new Error('Unknown action: ' + b.action);
     }
-    return json_({ ok: true, at: at });
+    return json_({ ok: true, at: at, list: listArchive_() });
   } catch (err) {
     return json_({ ok: false, error: String(err.message || err) });
   } finally {
@@ -98,6 +110,21 @@ function writeLessons_(name, T) {
   sh.getRange(1, 1, rows.length, rows[0].length).setNumberFormat('@').setValues(rows);
   sh.getRange(1, 1, 1, rows[0].length).setFontWeight('bold').setBackground('#0F2247').setFontColor('#FFFFFF');
   sh.setFrozenRows(1);
+}
+
+/* ---------- history of past timetables ---------- */
+function archiveCurrent_() {
+  const cur = readJson_('_TERBIT');
+  if (!cur || !cur.T1) return;
+  const id = 'A' + Utilities.formatDate(new Date(), 'Asia/Kuala_Lumpur', 'yyyyMMddHHmmss');
+  writeJson_('_ARKIB_' + id, cur);
+  hidden_('_ARKIB').appendRow([id, cur.label || cur.T1.source || 'Timetable', cur.at || '', new Date().toISOString()]);
+}
+function listArchive_() {
+  const sh = SpreadsheetApp.getActive().getSheetByName('_ARKIB');
+  if (!sh || sh.getLastRow() === 0) return [];
+  return sh.getDataRange().getDisplayValues().filter(function (r) { return r[0]; })
+    .map(function (r) { return { id: r[0], label: r[1], publishedAt: r[2], archivedAt: r[3] }; }).reverse();
 }
 
 /** Run once from the editor: Run ▸ tetapkanKunci. The new key is shown in the Execution log. */

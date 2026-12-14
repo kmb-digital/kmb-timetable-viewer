@@ -29,7 +29,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="kmb.css?v=6">
+<link rel="stylesheet" href="kmb.css?v=7">
 </head>
 <body>
 <div class="app">
@@ -100,8 +100,9 @@ const IC = {
   bilik: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v16"/><path d="M2 21h20M14 12h.01"/></svg>'
 };
 IC.tukar = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg>';
-const LBL = { guru: 'Teachers', kelas: 'Classes', bilik: 'Rooms', tukar: 'Swap' };
-let swapPage = false, swDate = null;
+IC.arkib = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>';
+const LBL = { guru: 'Teachers', kelas: 'Classes', bilik: 'Rooms', tukar: 'Swap', arkib: 'History' };
+let swapPage = false, histPage = false, swDate = null, CUR = null, PAST = null, HIST = null;
 const MQ = matchMedia('(max-width:720px)');
 let P = null, mode = 'guru', sel = '', pm = false, pq = '', cursor = new Date(), view = mem.get('kmbv.view') || (MQ.matches ? 'day' : 'week');
 
@@ -137,9 +138,10 @@ function spec(md, who, tk) {
 }
 
 function renderNav() {
-  const cur = m => (swapPage ? m === 'tukar' : m === mode) ? 'aria-current="page"' : '';
-  q('[data-nav]').innerHTML = ['guru', 'kelas', 'bilik', 'tukar'].map(m => `<button class="navbtn" type="button" data-mode="${m}" ${cur(m)}>${IC[m]}${m === 'tukar' ? 'Find a swap' : LBL[m]}</button>`).join('');
-  q('[data-bnav]').innerHTML = ['guru', 'kelas', 'bilik', 'tukar'].map(m => `<button type="button" data-mode="${m}" ${cur(m)}>${IC[m]}${LBL[m]}</button>`).join('');
+  const cur = m => (histPage ? m === 'arkib' : swapPage ? m === 'tukar' : m === mode) ? 'aria-current="page"' : '';
+  const NAV = ['guru', 'kelas', 'bilik', 'tukar'].concat(API ? ['arkib'] : []);
+  q('[data-nav]').innerHTML = NAV.map(m => `<button class="navbtn" type="button" data-mode="${m}" ${cur(m)}>${IC[m]}${m === 'tukar' ? 'Find a swap' : LBL[m]}</button>`).join('');
+  q('[data-bnav]').innerHTML = NAV.map(m => `<button type="button" data-mode="${m}" ${cur(m)}>${IC[m]}${LBL[m]}</button>`).join('');
   const mine = mem.get('kmbv.guru.guru');
   q('[data-who]').innerHTML = `<span class="who-l">My timetable</span><span class="who-n">${esc(mine ? (V0().teachers[mine] || mine) : 'Not chosen yet')}</span>
     <span class="st"><i class="on"></i>Updated ${esc(new Date(P.at).toLocaleString('en-MY', { dateStyle: 'medium', timeStyle: 'short' }))}</span>`;
@@ -170,13 +172,14 @@ function renderView() {
   q('[data-pick]').value = sel;
   document.querySelectorAll('[data-pm]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.pm === +pm)));
   q('[data-title]').textContent = sp.title;
-  q('[data-subtitle]').innerHTML = `${mode === 'guru' && sp.title !== sel ? `<span class="pill t">${esc(sel)}</span>` : ''}${sp.cls ? `<span class="pill t">${esc(sp.cls.prog + ' ' + sp.cls.yr)}</span>` : ''}<span class="pill">${sp.n} periods</span><span class="pill">${(sp.mins / 60).toFixed(1)} hrs/week</span>`;
+  q('[data-subtitle]').innerHTML = `${PAST ? `<span class="pill bad">History: ${esc(PAST.label)}</span><button class="pill" type="button" data-backcur style="cursor:pointer">← Back to current</button>` : ''}${mode === 'guru' && sp.title !== sel ? `<span class="pill t">${esc(sel)}</span>` : ''}${sp.cls ? `<span class="pill t">${esc(sp.cls.prog + ' ' + sp.cls.yr)}</span>` : ''}<span class="pill">${sp.n} periods</span><span class="pill">${(sp.mins / 60).toFixed(1)} hrs/week</span>`;
   q('[data-content]').innerHTML = V.calendarHTML(R, { view, cursor, pm, mobile: MQ.matches, clickable: mode === 'guru' }) + `
     ${mode === 'guru' ? '<div class="legend"><span>Going on leave or a course? Tap a lesson, or use <b>Find a swap</b>.</span></div>' : ''}<div class="legend desk-only">${sp.bands ? '<span><i style="background:#EEF2F8"></i>Break</span>' : ''}<span><i style="border:1px dashed #C6D0E0"></i>Fixed slot</span><span>Cards are placed at their real clock times.</span></div>`;
 }
 function render() {
   const h = (location.hash || '').slice(1);
-  swapPage = h === 'tukar';
+  swapPage = h === 'tukar'; histPage = h === 'arkib';
+  if (histPage) { renderNav(); return renderHistory(); }
   if (swapPage) mode = 'guru'; else if (['guru', 'kelas', 'bilik'].includes(h)) mode = h;
   renderNav();
   const want = mem.get('kmbv.guru.' + mode);
@@ -193,6 +196,8 @@ document.addEventListener('click', e => {
   const gd = e.target.closest('[data-goday]'); if (gd) { cursor = new Date(gd.dataset.goday); if (!(view === 'month' && MQ.matches)) view = 'day'; renderView(); return; }
   const fk = e.target.closest('[data-fk]'); if (fk) { force = fk.dataset.fk; renderView(); return; }
   const t = e.target.closest('[data-pm]'); if (t) { pm = t.dataset.pm === '1'; renderView(); return; }
+  if (e.target.closest('[data-backcur]')) { backToCurrent(); return; }
+  const arc = e.target.closest('[data-arc]'); if (arc) { openPast(arc.dataset.arc); return; }
   const sw = e.target.closest('[data-sw]'); if (sw) { const [tk, li] = sw.dataset.sw.split(':'); openSwap(tk, +li, swDate); return; }
   const swd = e.target.closest('[data-swd]'); if (swd) { swDate = new Date(swd.dataset.swd + 'T00:00'); renderSwap(); return; }
   const card = e.target.closest('[data-t]'); if (card && mode === 'guru') { const [a, b] = card.dataset.t.split(':'); const tk = b == null ? 'T1' : a, li = +(b == null ? a : b); openSwap(tk, li); return; }
@@ -212,6 +217,37 @@ const dms = d => `${DAYS_MS[(d.getDay() + 6) % 7]} ${d.getDate()}/${d.getMonth()
 const tkAt = date => { const r = window.KMBJ.weekType(P.rotation, date); return r === null ? 'T1' : r.break ? null : (P[r] ? r : 'T1'); };
 function busy(t, date, s, e) { const tk = tkAt(date); if (!tk) return false; const wd = (date.getDay() + 6) % 7;
   return P[tk].lessons.some(l => l.d === wd && l.s < e && s < l.e && l.rows.some(r => r.teachers.includes(t))); }
+/* ---------- history: past timetables kept when a new one is published ---------- */
+const fmtD = s => { const d = new Date(s); return isNaN(d) ? '' : d.toLocaleDateString('en-MY', { day: 'numeric', month: 'short', year: 'numeric' }); };
+const norm = pub => { if (!pub.T1) pub = { T1: pub, rotation: { start: null, breaks: [] }, at: pub.at }; pub.at = pub.at || (pub.T1 && pub.T1.at); return pub; };
+async function renderHistory() {
+  q('[data-ctl]').hidden = true;
+  q('[data-title]').textContent = 'History';
+  q('[data-subtitle]').innerHTML = '<span>Past timetables, kept each time a new timetable is published.</span>';
+  const curLab = esc(CUR.label || CUR.T1.source || 'Current timetable');
+  const card = (lab, sub, attr, on) => `<button type="button" class="hcard${on ? ' on' : ''}" ${attr}><b>${lab}</b><span>${sub}</span></button>`;
+  const draw = () => {
+    let h = `<div class="hlist">${card(curLab, 'Current · published ' + esc(fmtD(CUR.at)), 'data-backcur', !PAST)}`;
+    if (!HIST) h += '<div class="loading"><div class="spin"></div>Loading…</div>';
+    else if (!HIST.length) h += '<div class="empty"><b>No past timetables yet</b>When a new timetable is published, the old one appears here.</div>';
+    else h += HIST.map(x => card(esc(x.label || 'Timetable'), 'Published ' + esc(fmtD(x.publishedAt)) + ' · replaced ' + esc(fmtD(x.archivedAt)), `data-arc="${esc(x.id)}"`, PAST && PAST.id === x.id)).join('');
+    q('[data-content]').innerHTML = h + '</div>';
+  };
+  draw();
+  if (!HIST) { try { const j = await (await fetch(API + '?action=arkib')).json(); HIST = j.ok ? j.list || [] : []; } catch (e) { HIST = []; } if (histPage) draw(); }
+}
+async function openPast(id) {
+  try {
+    toast('Loading…');
+    const j = await (await fetch(API + '?action=arkib&id=' + encodeURIComponent(id))).json();
+    if (!j.ok || !j.published) throw new Error(j.error || 'Not found');
+    const x = HIST.find(h => h.id === id) || {};
+    P = window.__P = norm(j.published); PAST = { id, label: x.label || P.label || 'Past timetable' };
+    const st = P.rotation && P.rotation.start; cursor = st ? new Date(st + 'T00:00') : new Date(x.publishedAt || P.at);
+    location.hash = 'guru';
+  } catch (e) { toast('Could not open: ' + e.message); }
+}
+function backToCurrent() { P = window.__P = CUR; PAST = null; cursor = new Date(); location.hash = 'guru'; render(); }
 function nextSchoolDay(d) { d = new Date(d.getFullYear(), d.getMonth(), d.getDate()); while ((d.getDay() + 6) % 7 > 4) d = addD(d, 1); return d; }
 function renderSwap() {
   q('[data-ctl]').hidden = true;
@@ -348,7 +384,7 @@ function fail(title, msg) {
     } else { pub = JSON.parse(mem.get('kmbv.pub') || 'null'); if (!pub) { const r = await fetch('sample.json?v=1'); pub = await r.json(); setTimeout(() => toast('Sample timetable — not yet connected to the Google Sheet'), 600); } }
     if (!pub) return fail('Timetable not published yet', 'The timetable coordinator has not published a timetable yet. Please check again later.');
     if (!pub.T1) pub = { T1: pub, rotation: { start: null, breaks: [] }, at: pub.at };
-    pub.at = pub.at || (pub.T1 && pub.T1.at); P = window.__P = pub; render();
+    pub.at = pub.at || (pub.T1 && pub.T1.at); P = CUR = window.__P = pub; render();
   } catch (e) { fail('Could not load the timetable', e.message || 'Check your internet connection and try again.'); }
 })();
 }

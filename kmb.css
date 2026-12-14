@@ -352,3 +352,8 @@ button.ag-it{cursor:pointer}
 .sw.tri ol{margin:6px 0 4px;padding-left:18px;font-size:13px;color:var(--ink2)}
 .sw.tri ol li{margin:2px 0}.sw.tri ol b{color:var(--ink)}
 .sw-3 summary{color:var(--navy)}
+.hlist{display:grid;gap:10px;max-width:720px}
+.hcard{appearance:none;text-align:left;font:inherit;color:inherit;background:var(--white);border:1px solid var(--line);border-radius:14px;padding:14px 16px;box-shadow:var(--shadow);cursor:pointer;display:block;width:100%}
+.hcard b{display:block;font-size:15.5px;font-weight:800}.hcard span{display:block;font-size:13px;color:var(--muted);margin-top:2px}
+.hcard.on{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-tint)}
+.hcard:hover{border-color:var(--line2)}
