@@ -285,6 +285,18 @@ function openSwap(tk, li, onDate) {
       tri.push({ B: y.x, C: z.x, y, z, miss: (y.L2.e - y.L2.s !== L.e - L.s) + (z.L2.e - z.L2.s !== L.e - L.s) });
     }
   }
+  /* make-up time: a window when I and every class in the group are free (for combo groups and leave) */
+  const classes = C.split('/'), dur = L.e - L.s, mk = [];
+  const dayStart = Math.min(...P[tk].lessons.map(l => l.s)), dayEnd = Math.max(...P[tk].lessons.map(l => l.e));
+  for (let i = 0; i < 14 && mk.length < 12; i++) {
+    const D = addD(V.mondayOf(date), i), wd = (D.getDay() + 6) % 7; if (wd > 4 || D < today || +D === +date) continue;
+    const tk3 = tkAt(D); if (!tk3) continue;
+    const busyT = P[tk3].lessons.filter(l => l.d === wd && l.rows.some(r => r.teachers.includes(me) || r.classes.some(c => classes.includes(c)))).map(l => [l.s, l.e]).sort((a, b) => a[0] - b[0]);
+    let t0 = +D === +today ? Math.max(dayStart, Math.ceil((new Date().getHours() * 60 + new Date().getMinutes()) / 10) * 10) : dayStart;
+    for (const [s0, e0] of busyT.concat([[dayEnd, dayEnd]])) { if (s0 - t0 >= dur) mk.push({ D, s: t0, e: s0, tk: tk3 }); t0 = Math.max(t0, e0); }
+  }
+  const mkMsg = m => `Kelas ganti ${mySubj} ${C}: ${dms(m.D)}, ${hm(m.s)}–${hm(m.s + dur)}. Terima kasih.`;
+  const mkHTML = mk.length ? `<details class="sw-no sw-3"${out.length ? '' : ' open'}><summary>Make-up time — you and ${esc(C)} are free (${mk.length})</summary><p class="note">If no one can swap, move the lesson: these windows are free for you and for every class in the group.</p>${mk.map(m => `<div class="sw"><div class="sw-m"><b>${esc(dkey(m.D))} · ${hm(m.s)}–${hm(m.e)}</b><span>Free for ${m.e - m.s} min · your lesson needs ${dur} min${P.T2 ? ' · ' + m.tk : ''}</span></div><div class="sw-a"><button class="btn ghost" type="button" data-copy="${esc(mkMsg(m))}">Copy notice</button></div></div>`).join('')}</details>` : '';
   const direct = new Set(ok.map(o => o.x));
   const tri2 = tri.filter(t => !(direct.has(t.B) && direct.has(t.C))).sort((a, b) => a.miss - b.miss || Math.max(a.y.D, a.z.D) - Math.max(b.y.D, b.z.D) || a.y.D - b.y.D);
   const msg3 = t => `Salam ${nm(t.B)} & ${nm(t.C)}, boleh kita tukar kelas ${C} bertiga?\n• ${nm(t.C)} masuk ${mySubj} saya: ${dms(date)}, ${hm(L.s)}–${hm(L.e)}\n• ${nm(t.B)} masuk ${t.z.r.subj} ${nm(t.C)}: ${dms(t.z.D)}, ${hm(t.z.L2.s)}–${hm(t.z.L2.e)}\n• Saya masuk ${t.y.r.subj} ${nm(t.B)}: ${dms(t.y.D)}, ${hm(t.y.L2.s)}–${hm(t.y.L2.e)}\nTerima kasih 🙏`;
@@ -298,9 +310,10 @@ function openSwap(tk, li, onDate) {
   q('[data-layer]').innerHTML = `<div class="scrim" data-swscrim><div class="dlg" role="dialog" aria-label="Swap this lesson"><div class="dlg-h"><h3>Swap this lesson</h3><button class="x" type="button" data-swclose aria-label="Close">✕</button></div>
     <div class="sw-me" style="--c:${V.colorOf(mine[0].subj)}"><b>${esc(mySubj)} · ${esc(C)}</b><span>${esc(dkey(date))} · ${hm(L.s)}–${hm(L.e)}${P.T2 ? ' · ' + tk : ''}</span></div>
     <p>Teachers of <b>${esc(C)}</b> this week and next week. A swap works when they are free at your time and you are free at theirs. Agree with them first, then tell the class — the published timetable does not change.</p>
-    ${out.length ? avoidHTML : `<div class="empty" style="padding:18px"><b>No other teacher teaches ${esc(C)} as this group</b>${C.includes('/') ? 'This is a combined (combo) group. A swap only works with a lesson that has exactly the same students, so neither a direct nor a 3-way swap is possible.' : 'No other lessons of this class in these two weeks.'} Ask a relief teacher instead.</div>`}
-    ${!out.length ? '' : ok.length ? `<h4 class="sw-h">${ok.length} possible swap${ok.length > 1 ? 's' : ''}${nh ? ` <small>· ${nh} hidden</small>` : ''}</h4>${ok.map(row).join('')}` : `<div class="empty" style="padding:18px"><b>No direct swap found</b>${nh ? `${nh} hidden by your choices above. ` : ''}${tri2.length ? 'See the 3-way swaps below.' : 'Ask a relief teacher instead.'}</div>`}
+    ${out.length ? avoidHTML : `<div class="empty" style="padding:18px"><b>No other teacher teaches ${esc(C)} as this group</b>${C.includes('/') ? 'This is a combined (combo) group. A swap only works with a lesson that has exactly the same students, so neither a direct nor a 3-way swap is possible.' : 'No other lessons of this class in these two weeks.'}${mk.length ? ' See Make-up time below to move the lesson instead.' : ''}</div>`}
+    ${!out.length ? '' : ok.length ? `<h4 class="sw-h">${ok.length} possible swap${ok.length > 1 ? 's' : ''}${nh ? ` <small>· ${nh} hidden</small>` : ''}</h4>${ok.map(row).join('')}` : `<div class="empty" style="padding:18px"><b>No direct swap found</b>${nh ? `${nh} hidden by your choices above. ` : ''}${tri2.length ? 'See the 3-way swaps below.' : mk.length ? 'See Make-up time below.' : 'No free time found.'}</div>`}
     ${triHTML}
+    ${mkHTML}
     ${no.length ? `<details class="sw-no"><summary>Not possible (${no.length})</summary>${no.map(row).join('')}</details>` : ''}
   </div></div>`;
 }
