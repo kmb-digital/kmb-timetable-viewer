@@ -298,8 +298,8 @@ function openSwap(tk, li, onDate) {
   q('[data-layer]').innerHTML = `<div class="scrim" data-swscrim><div class="dlg" role="dialog" aria-label="Swap this lesson"><div class="dlg-h"><h3>Swap this lesson</h3><button class="x" type="button" data-swclose aria-label="Close">✕</button></div>
     <div class="sw-me" style="--c:${V.colorOf(mine[0].subj)}"><b>${esc(mySubj)} · ${esc(C)}</b><span>${esc(dkey(date))} · ${hm(L.s)}–${hm(L.e)}${P.T2 ? ' · ' + tk : ''}</span></div>
     <p>Teachers of <b>${esc(C)}</b> this week and next week. A swap works when they are free at your time and you are free at theirs. Agree with them first, then tell the class — the published timetable does not change.</p>
-    ${avoidHTML}
-    ${ok.length ? `<h4 class="sw-h">${ok.length} possible swap${ok.length > 1 ? 's' : ''}${nh ? ` <small>· ${nh} hidden</small>` : ''}</h4>${ok.map(row).join('')}` : `<div class="empty" style="padding:18px"><b>No direct swap found</b>${nh ? `${nh} hidden by your choices above. ` : ''}${tri2.length ? 'See the 3-way swaps below.' : 'Ask a relief teacher instead.'}</div>`}
+    ${out.length ? avoidHTML : `<div class="empty" style="padding:18px"><b>No other teacher teaches ${esc(C)} as this group</b>${C.includes('/') ? 'This is a combined (combo) group. A swap only works with a lesson that has exactly the same students, so neither a direct nor a 3-way swap is possible.' : 'No other lessons of this class in these two weeks.'} Ask a relief teacher instead.</div>`}
+    ${!out.length ? '' : ok.length ? `<h4 class="sw-h">${ok.length} possible swap${ok.length > 1 ? 's' : ''}${nh ? ` <small>· ${nh} hidden</small>` : ''}</h4>${ok.map(row).join('')}` : `<div class="empty" style="padding:18px"><b>No direct swap found</b>${nh ? `${nh} hidden by your choices above. ` : ''}${tri2.length ? 'See the 3-way swaps below.' : 'Ask a relief teacher instead.'}</div>`}
     ${triHTML}
     ${no.length ? `<details class="sw-no"><summary>Not possible (${no.length})</summary>${no.map(row).join('')}</details>` : ''}
   </div></div>`;
