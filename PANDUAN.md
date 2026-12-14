@@ -42,7 +42,7 @@ Sebelum Apps Script disambungkan, kedua-dua halaman menggunakan **data contoh** 
    - Contoh lalai KMB: Y1 (S26, A26) mengajar 9:40–10:30 dan rehat 10:30–11:00. Y2 (S25, A25) rehat 9:40–10:10.
    - Bila kelas naik tahun (contohnya Mac 2027), tukar **Classes starting with**.
    - Untuk FET, tambah baris dengan **+ Add year group**.
-5. **Teacher names** (pilihan): tambah nama penuh supaya pensyarah lebih mudah cari nama sendiri.
+5. **Teacher names:** tekan **Tidy all names** untuk seragamkan semua nama (cth. `DR.MELOR` → `Dr Melor`, `TS DR FAZILA` → `Ts Dr Fazila`). Ubah mana-mana nama jika perlu. Nama ini dipaparkan di semua tempat — kad, paparan kelas dan mesej tukar kelas.
 6. **Preview:** semak beberapa guru, kelas dan bilik.
 7. Tekan **Publish to teachers** dan masukkan kunci admin pada kali pertama. Pensyarah akan nampak jadual baharu pada pautan yang sama.
 
