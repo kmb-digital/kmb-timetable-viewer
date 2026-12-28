@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="kmb.css?v=7">
+<link rel="stylesheet" href="kmb.css?v=8">
 <style>
 .tslots{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
 .slot h3{display:flex;align-items:center;gap:10px}
@@ -40,6 +40,7 @@
 .wkl i{font-style:normal;font-weight:800;border-radius:6px;padding:0 7px}
 .wkl i.T1{background:var(--navy);color:#fff}.wkl i.T2{background:var(--crimson);color:#fff}.wkl i.brk{background:var(--sand);color:var(--muted)}
 .nm input{width:min(340px,60vw)}
+.gate{background:var(--navy)}
 .rad{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line2);border-radius:12px;padding:10px 12px;margin-top:8px;cursor:pointer;font-weight:400;text-transform:none;letter-spacing:0}
 .rad input{margin-top:3px}.rad b{display:block;font-size:14px;color:var(--ink)}.rad small{display:block;font-size:12.5px;color:var(--muted)}
 .rad:has(input:checked){border-color:var(--accent);background:var(--accent-tint)}
@@ -74,7 +75,7 @@
           <button class="btn" type="button" data-menubtn aria-haspopup="true" aria-label="More"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>
           <div class="menu" data-menu hidden>
             <button type="button" data-reload><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg><span>Load published version<small>Replace this draft with what teachers see</small></span></button>
-            <button type="button" data-key><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3"/></svg><span>Admin key<small>Needed to publish</small></span></button>
+            <button type="button" data-key><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3"/></svg><span>Sign out<small>Forget the admin key on this device</small></span></button>
             <button type="button" data-clear><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg><span>Clear this draft<small>Start again from empty</small></span></button>
           </div>
         </div>
@@ -122,8 +123,9 @@ const IC = {
   names: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M17 11h5M19.5 8.5v5"/></svg>',
   preview: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>'
 };
-const LBL = { import: 'PDF files', rot: 'T1 / T2 weeks', bells: 'Bell times', names: 'Teacher names', rooms: 'Rooms', preview: 'Preview' };
-const SHORT = { import: 'PDF', rot: 'Weeks', bells: 'Bells', names: 'Names', rooms: 'Rooms', preview: 'Preview' };
+const LBL = { import: 'PDF files', rot: 'T1 / T2 weeks', bells: 'Bell times', names: 'Teacher names', rooms: 'Rooms', preview: 'Preview', hist: 'History' };
+IC.hist = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>';
+const SHORT = { hist: 'History', import: 'PDF', rot: 'Weeks', bells: 'Bells', names: 'Names', rooms: 'Rooms', preview: 'Preview' };
 
 /* ---------- build the published timetable ---------- */
 function built() {
@@ -141,14 +143,14 @@ function status() {
   d.className = API && !dirty && pubAt ? 'on' : '';
 }
 function renderNav() {
-  const ms = ['import', 'rot', 'bells', 'names', 'rooms', 'preview'];
+  const ms = ['import', 'rot', 'bells', 'names', 'rooms', 'preview'].concat(API ? ['hist'] : []);
   q('[data-nav]').innerHTML = ms.map(m => `<button class="navbtn" type="button" data-mode="${m}" ${m === mode ? 'aria-current="page"' : ''}>${IC[m]}${LBL[m]}${m === 'import' && !S.T1 && !S.T2 ? '<span class="n">!</span>' : ''}</button>`).join('');
   q('[data-bnav]').innerHTML = ms.map(m => `<button type="button" data-mode="${m}" ${m === mode ? 'aria-current="page"' : ''}>${IC[m]}${SHORT[m]}</button>`).join('');
 }
 function render() {
   renderNav(); status();
   q('[data-title]').textContent = LBL[mode];
-  ({ import: rImport, rot: rRot, bells: rBells, names: rNames, rooms: rRooms, preview: rPreview })[mode]();
+  ({ import: rImport, rot: rRot, bells: rBells, names: rNames, rooms: rRooms, preview: rPreview, hist: rHist })[mode]();
 }
 
 function slotHTML(k) {
@@ -311,32 +313,65 @@ function askKey(then) {
   q('#kin').focus();
   q('[data-kf]').onsubmit = e => { e.preventDefault(); mem.set('kmbv.key', q('#kin').value.trim()); q('[data-layer]').innerHTML = ''; toast('Key saved'); then && then(); };
 }
+/* admin sign-in: only someone with the admin key can use this page */
+async function checkKey(k) {
+  try { await api('POST', { action: 'semak', key: k }); return true; }
+  catch (e) { if (/unknown action/i.test(e.message)) return true; if (/key|kunci|ADMIN_KEY/i.test(e.message)) throw e; throw new Error('Could not reach the Google Sheet. Check the internet and try again.'); }
+}
+function signIn(then) {
+  q('[data-layer]').innerHTML = `<div class="scrim gate"><form class="dlg sm" data-sf><div style="text-align:center;margin-bottom:8px"><img src="logo.webp" alt="" style="width:64px;height:64px"></div>
+    <h3 style="text-align:center;margin:0 0 4px">Admin sign in</h3><p style="color:var(--muted);text-align:center;margin:0 0 14px">Only the timetable admin can upload and publish timetables. Teachers use the <a href="./">teacher view</a>.</p>
+    <div class="fld"><label for="kin">Admin key</label><input id="kin" type="password" autocomplete="current-password" required></div>
+    <p data-serr style="color:var(--crimson);font-size:13px;margin:0 0 10px" hidden></p>
+    <button class="btn navy" style="width:100%;justify-content:center;height:44px">Sign in</button></form></div>`;
+  q('#kin').focus();
+  q('[data-sf]').onsubmit = async e => { e.preventDefault(); const k = q('#kin').value.trim(), er = q('[data-serr]'), b = q('[data-sf] button'); b.disabled = true; b.textContent = 'Checking…';
+    try { await checkKey(k); mem.set('kmbv.key', k); q('[data-layer]').innerHTML = ''; toast('Signed in'); then && then(); }
+    catch (x) { er.hidden = false; er.textContent = /key|kunci/i.test(x.message) ? 'Wrong admin key.' : x.message; b.disabled = false; b.textContent = 'Sign in'; } };
+}
+let AH = null;
+async function rHist() {
+  q('[data-subtitle]').innerHTML = '<span>Past timetables teachers can still open. Rename or remove them here.</span>';
+  q('[data-content]').innerHTML = '<div class="loading"><div class="spin"></div>Loading…</div>';
+  try { const j = await api('GET', null, { action: 'arkib' }); AH = j.list || []; } catch (e) { q('[data-content]').innerHTML = `<div class="empty"><b>Could not load History</b>${esc(e.message)}</div>`; return; }
+  if (mode !== 'hist') return;
+  q('[data-content]').innerHTML = !AH.length ? '<div class="empty"><b>No past timetables yet</b>When you publish <b>A new timetable</b>, the one teachers saw before moves here.</div>'
+    : `<div class="st-wrap"><table class="st-tbl"><thead><tr><th class="st-n">#</th><th>Name teachers see</th><th>Published</th><th>Replaced</th><th></th></tr></thead><tbody>${AH.map((x, i) => `<tr><td class="st-n">${i + 1}</td><td><input data-hname="${esc(x.id)}" value="${esc(x.label || '')}" style="width:260px" placeholder="e.g. Week 1–5 (T1)"></td><td>${esc(fmtD(x.publishedAt))}</td><td>${esc(fmtD(x.archivedAt))}</td><td><button class="st-del" type="button" data-hdel="${esc(x.id)}" aria-label="Remove">✕</button></td></tr>`).join('')}</tbody></table></div><p class="note">Changes here are saved straight away.</p>`;
+}
+const fmtD = s => { const d = new Date(s); return isNaN(d) ? '' : d.toLocaleDateString('en-MY', { day: 'numeric', month: 'short', year: 'numeric' }); };
 async function api(method, body, params) {
   const r = method === 'GET' ? await fetch(API + '?' + new URLSearchParams(params)) : await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
   const j = await r.json(); if (!j.ok) throw new Error(j.error || 'Apps Script error'); return j;
 }
 async function publish() {
+  if (API && !getKey()) return signIn(publish);
   if (!S.T1 && !S.T2) return toast('Upload the aSc Teachers PDF first');
   if (S.T2 && !S.rotation.start) { mode = 'rot'; render(); return toast('Set the first T1 week before publishing'); }
   if (!API) { mem.set('kmbv.pub', JSON.stringify(Object.assign(built(), { at: new Date().toISOString() }))); dirty = false; pubAt = new Date().toISOString(); status(); return toast('Saved in this browser only — connect Apps Script to publish for everyone'); }
   if (!getKey()) return askKey(publish);
   const def = S.label || (S.T1 || S.T2).title || '';
+  let curLab = '';
+  try { const j = await api('GET', null, { action: 'jadual' }); curLab = (j.published && (j.published.label || (j.published.T1 && j.published.T1.source))) || ''; } catch (e) {}
   q('[data-layer]').innerHTML = `<div class="scrim" data-scrim><form class="dlg sm" data-pf><div class="dlg-h"><h3>Publish to teachers</h3><button class="x" type="button" data-close aria-label="Close">✕</button></div>
-    <div class="fld"><label for="plab">Timetable name</label><input id="plab" value="${esc(def)}" placeholder="e.g. Semester 1 2027 (from 4 Jan)"></div>
     ${pubAt ? `<div class="fld"><label>What is this?</label>
-      <label class="rad"><input type="radio" name="pk" value="upd" checked><span><b>An update to the current timetable</b><small>Fixes, names, bell times — replaces what teachers see now.</small></span></label>
-      <label class="rad"><input type="radio" name="pk" value="new"><span><b>A new timetable</b><small>The current one is kept in History, so teachers can still look back at it.</small></span></label></div>` : ''}
+      <label class="rad"><input type="radio" name="pk" value="new"><span><b>A new timetable</b><small>The one teachers see now moves to History, so they can still look back at it.</small></span></label>
+      <label class="rad"><input type="radio" name="pk" value="upd" checked><span><b>A fix to the current timetable</b><small>Names, bell times, breaks — replaces what teachers see now.</small></span></label></div>
+    <div class="fld" data-oldf hidden><label for="pold">Name for the timetable moving to History</label><input id="pold" value="${esc(curLab)}" placeholder="e.g. Week 1–5 (T1/T2)"></div>` : ''}
+    <div class="fld"><label for="plab">Name for this timetable</label><input id="plab" value="${esc(def)}" placeholder="e.g. Week 6–10 (T1/T2)"><small style="color:var(--muted);font-size:12px">Teachers see this name in History.</small></div>
     <button class="btn navy" style="width:100%;justify-content:center;height:44px">Publish</button></form></div>`;
-  q('[data-pf]').onsubmit = e => { e.preventDefault(); S.label = q('#plab').value.trim() || def; const r = q('[name=pk]:checked'); q('[data-layer]').innerHTML = ''; doPublish(!!r && r.value === 'new'); };
+  qa('[name=pk]').forEach(r => r.onchange = () => { const nw = q('[name=pk]:checked').value === 'new'; q('[data-oldf]').hidden = !nw; if (nw && q('#plab').value === def && def === curLab) q('#plab').value = ''; q(nw ? '#pold' : '#plab').focus(); });
+  q('[data-pf]').onsubmit = e => { e.preventDefault(); const r = q('[name=pk]:checked'), nw = !!r && r.value === 'new';
+    const lab = q('#plab').value.trim(); if (nw && !lab) { q('#plab').focus(); return toast('Give the new timetable a name'); }
+    const old = nw ? q('#pold').value.trim() : ''; S.label = lab || def; q('[data-layer]').innerHTML = ''; doPublish(nw, old); };
 }
-async function doPublish(archive) {
+async function doPublish(archive, oldLabel) {
   qa('[data-pub]').forEach(b => b.disabled = true);
   try {
     const src = { T1: S.T1, T2: S.T2, files: S.files, rotation: S.rotation, groups: S.groups, fullNames: S.fullNames, roomMap: S.roomMap || {}, label: S.label };
-    const j = await api('POST', { action: 'terbit', key: getKey(), published: built(), source: src, archive });
+    const j = await api('POST', { action: 'terbit', key: getKey(), published: built(), source: src, archive, archiveLabel: oldLabel || '' });
     dirty = false; pubAt = j.at; mem.set('kmbv.admin', JSON.stringify(S)); mem.set('kmbv.dirty', ''); status();
     toast(archive ? 'Published — the previous timetable is now in History' : 'Published — teachers can see it now');
-  } catch (e) { toast(e.message); if (/kunci|key/i.test(e.message)) askKey(publish); }
+  } catch (e) { toast(e.message); if (/kunci|key/i.test(e.message)) { mem.set('kmbv.key', ''); signIn(publish); } }
   qa('[data-pub]').forEach(b => b.disabled = false);
 }
 async function loadPublished(silent) {
@@ -358,7 +393,7 @@ document.addEventListener('click', e => {
   if (!t.closest('[data-menu]')) menu.hidden = true; else menu.hidden = true;
   const m = t.closest('[data-mode]'); if (m) { mode = m.dataset.mode; location.hash = mode; render(); scrollTo(0, 0); return; }
   if (t.closest('[data-pub]')) return publish();
-  if (t.closest('[data-key]')) return askKey();
+  if (t.closest('[data-key]')) { mem.set('kmbv.key', ''); toast('Signed out'); signIn(() => render()); return; }
   if (t.closest('[data-reload]')) { if (!dirty || confirm('Replace this draft with the published version?')) loadPublished(false); return; }
   if (t.closest('[data-clear]')) { if (confirm('Clear the PDFs and settings in this draft?')) { S = empty(); save(); render(); } return; }
   if (t.closest('[data-close]') || t.matches('[data-scrim]')) { q('[data-layer]').innerHTML = ''; return; }
@@ -369,6 +404,7 @@ document.addEventListener('click', e => {
   if (t.closest('[data-gadd]')) { S.groups.push({ prog: 'FET', yr: 'Y1', match: '', times: cols().map(c => c.label) }); save(); rBells(); return; }
   if (t.closest('[data-gdef]')) { if (confirm('Replace the year groups with the KMB default?')) { S.groups = A.defaultGroups(cols()); save(); rBells(); } return; }
   const gd = t.closest('[data-gdel]'); if (gd) { S.groups.splice(+gd.dataset.gdel, 1); save(); rBells(); return; }
+  const hd = t.closest('[data-hdel]'); if (hd) { const x = AH.find(a => a.id === hd.dataset.hdel); if (confirm(`Remove "${x ? x.label : ''}" from History? Teachers will no longer be able to open it.`)) api('POST', { action: 'padamArkib', key: getKey(), id: hd.dataset.hdel }).then(() => { toast('Removed'); rHist(); }, er => toast(er.message)); return; }
   if (t.closest('[data-tidy]')) { const ns = [...new Set(TKS().flatMap(k => S[k].names))]; let n = 0; ns.forEach(x => { if (!S.fullNames[x]) { S.fullNames[x] = A.tidyName(x); n++; } }); save(); rNames(); toast(n ? `${n} names tidied — check them, then publish` : 'All names already have a display name'); return; }
   if (t.closest('[data-untidy]')) { if (confirm('Clear every display name? Teachers will see the aSc names again.')) { S.fullNames = {}; save(); rNames(); } return; }
   const pm = t.closest('[data-pmode]'); if (pm) { pv.mode = pm.dataset.pmode; pv.who = ''; rPreview(); return; }
@@ -387,6 +423,7 @@ document.addEventListener('change', e => {
   if (t.matches('[data-fn]')) { const n = t.dataset.fn; if (t.value.trim()) S.fullNames[n] = t.value.trim(); else delete S.fullNames[n]; save(); return; }
   if (t.matches('[data-pwho]')) { pv.who = t.value; rPreview(); return; }
   if (t.matches('[data-rm2]')) { const r = t.dataset.rm2, v = t.value.trim().toUpperCase(); if (v && v !== r) S.roomMap[r] = v; else delete S.roomMap[r]; save(); rRooms(); return; }
+  if (t.matches('[data-hname]')) { api('POST', { action: 'namaArkib', key: getKey(), id: t.dataset.hname, label: t.value.trim() }).then(() => toast('Name saved'), er => toast(er.message)); return; }
   if (t.matches('[data-roff]')) { const r = t.dataset.roff; if (t.checked) delete S.roomMap[r]; else S.roomMap[r] = ''; save(); rRooms(); return; }
 });
 ['dragover', 'dragleave', 'drop'].forEach(ev => document.addEventListener(ev, e => { const d = e.target.closest && e.target.closest('.drop'); qa('.drop.over').forEach(x => x !== d && x.classList.remove('over')); if (d) d.classList.toggle('over', ev === 'dragover'); }));
@@ -398,6 +435,7 @@ addEventListener('beforeunload', () => mem.set('kmbv.dirty', dirty ? '1' : ''));
   try { S = Object.assign(empty(), JSON.parse(mem.get('kmbv.admin') || 'null') || {}); } catch (e) { S = empty(); }
   dirty = mem.get('kmbv.dirty') === '1';
   render();
+  if (API && !getKey()) await new Promise(res => signIn(res));
   if (API) { if (!S.T1 && !S.T2) await loadPublished(true); else { try { const j = await api('GET', null, { action: 'sumber', meta: 1 }); pubAt = j.at || null; } catch (e) {} status(); } }
 })();
 }

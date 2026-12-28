@@ -54,13 +54,20 @@ Pensyarah buka jadual sendiri ▸ **tekan kelas** yang hendak ditukar. App senar
 
 Pertukaran tidak direkod dan jadual yang diterbitkan tidak berubah — ia hanya untuk hari/minggu itu.
 
-## D. Jadual baharu dan History
+## D. Jadual baharu sepanjang semester dan History
 
-Bila tekan **Publish**, pilih:
-- **An update to the current timetable** — pembetulan (nama, bell times, cuti). Menggantikan jadual semasa.
-- **A new timetable** — contohnya jadual Jan 2027. Jadual semasa disimpan dalam **History** dahulu, kemudian jadual baharu diterbitkan.
+Halaman **admin.html** perlukan **kunci admin** untuk masuk. Pensyarah lain hanya boleh melihat jadual.
 
-Pensyarah buka menu **History** untuk melihat jadual lama (paparan sama — guru, kelas, bilik), dan **← Back to current** untuk kembali. Beri setiap jadual nama yang jelas semasa Publish (cth. *Semester 1 2027*).
+Bila Unit Jadual keluarkan jadual baharu:
+1. **PDF files** ▸ muat naik PDF Teachers baharu ke T1 dan T2 (tetapan minggu, bell times, nama dan bilik dikekalkan).
+2. Semak **Preview**, kemudian **Publish** ▸ pilih **A new timetable**:
+   - *Name for the timetable moving to History* — cth. **Week 1–5 (T1/T2)**
+   - *Name for this timetable* — cth. **Week 6–10 (T1/T2)**
+3. Jadual lama masuk **History**. Pensyarah buka menu **History** untuk melihatnya, dan **← Back to current** untuk kembali.
+
+Untuk pembetulan kecil (nama, bilik, tarikh cuti), pilih **A fix to the current timetable** — tiada salinan baharu dalam History.
+
+Di halaman admin, menu **History** membolehkan nama jadual lama ditukar atau dibuang.
 
 ## E. Nota
 

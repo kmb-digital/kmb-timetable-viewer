@@ -6,7 +6,7 @@
  * GET  ?action=sumber   → data read from the aSc PDFs + settings (import page)
  * GET  ?action=arkib    → list of past timetables;  ?action=arkib&id=…  → one past timetable
  * POST {action:'terbit', key, published, source, archive}   archive:true keeps the current one in history first
- * POST {action:'padamArkib', key, id}
+ * POST {action:'padamArkib', key, id}   {action:'namaArkib', key, id, label}   {action:'semak', key} (admin sign-in)
  *
  * The admin key is kept in Script Properties (ADMIN_KEY). Run tetapkanKunci() once.
  */
@@ -45,10 +45,15 @@ function doPost(e) {
     const at = new Date().toISOString();
     if (b.action === 'terbit') {
       if (!b.published || !b.published.T1) throw new Error('No timetable to publish.');
-      if (b.archive) archiveCurrent_();
+      if (b.archive) archiveCurrent_(b.archiveLabel);
       writeJson_('_TERBIT', Object.assign({}, b.published, { at: at }));
       writeJson_('_SUMBER', { source: b.source || null, at: at });
       ['T1', 'T2'].forEach(function (k) { writeLessons_('JADUAL_' + k, b.published[k]); });
+    } else if (b.action === 'semak') {
+      // key already checked above
+    } else if (b.action === 'namaArkib') {
+      const ix = hidden_('_ARKIB'), v = ix.getDataRange().getValues();
+      for (let i = 0; i < v.length; i++) if (String(v[i][0]) === String(b.id)) ix.getRange(i + 1, 2).setValue(String(b.label || '').slice(0, 120));
     } else if (b.action === 'padamArkib') {
       const id = String(b.id || '').replace(/[^A-Za-z0-9]/g, '');
       const ss = SpreadsheetApp.getActive(), sh = ss.getSheetByName('_ARKIB_' + id);
@@ -113,12 +118,12 @@ function writeLessons_(name, T) {
 }
 
 /* ---------- history of past timetables ---------- */
-function archiveCurrent_() {
+function archiveCurrent_(label) {
   const cur = readJson_('_TERBIT');
   if (!cur || !cur.T1) return;
   const id = 'A' + Utilities.formatDate(new Date(), 'Asia/Kuala_Lumpur', 'yyyyMMddHHmmss');
   writeJson_('_ARKIB_' + id, cur);
-  hidden_('_ARKIB').appendRow([id, cur.label || cur.T1.source || 'Timetable', cur.at || '', new Date().toISOString()]);
+  hidden_('_ARKIB').appendRow([id, label || cur.label || cur.T1.source || 'Timetable', cur.at || '', new Date().toISOString()]);
 }
 function listArchive_() {
   const sh = SpreadsheetApp.getActive().getSheetByName('_ARKIB');
