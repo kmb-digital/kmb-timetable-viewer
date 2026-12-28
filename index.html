@@ -43,7 +43,6 @@
     <div class="side-foot">
       <div class="who" data-who></div>
       <button class="sbtn" type="button" data-install hidden>Install on this device</button>
-      <a class="sbtn" href="venues.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21V8l9-5 9 5v13"/><path d="M9 21v-6h6v6"/></svg>Class venues</a>
       <a class="sbtn" href="admin.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Admin sign in</a>
       <div class="legal">Read from the aSc timetable PDF. T1/T2 follow the week automatically.</div>
     </div>
@@ -143,7 +142,8 @@ function spec(md, who, tk) {
 function renderNav() {
   const cur = m => (histPage ? m === 'arkib' : swapPage ? m === 'tukar' : m === mode) ? 'aria-current="page"' : '';
   const NAV = ['guru', 'kelas', 'bilik', 'tukar'].concat(API ? ['arkib'] : []);
-  q('[data-nav]').innerHTML = NAV.map(m => `<button class="navbtn" type="button" data-mode="${m}" ${cur(m)}>${IC[m]}${m === 'tukar' ? 'Find a swap' : LBL[m]}</button>`).join('');
+  const venues = `<a class="navbtn" href="venues.html" style="text-decoration:none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21V8l9-5 9 5v13"/><path d="M9 21v-6h6v6"/></svg>Class venues</a>`;
+  q('[data-nav]').innerHTML = NAV.map(m => `<button class="navbtn" type="button" data-mode="${m}" ${cur(m)}>${IC[m]}${m === 'tukar' ? 'Find a swap' : LBL[m]}</button>` + (m === 'bilik' ? venues : '')).join('');
   q('[data-bnav]').innerHTML = NAV.map(m => `<button type="button" data-mode="${m}" ${cur(m)}>${IC[m]}${LBL[m]}</button>`).join('');
   const mine = mem.get('kmbv.guru.guru');
   q('[data-who]').innerHTML = `<span class="who-l">My timetable</span><span class="who-n">${esc(mine ? (V0().teachers[mine] || mine) : 'Not chosen yet')}</span>
