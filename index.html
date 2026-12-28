@@ -43,6 +43,7 @@
     <div class="side-foot">
       <div class="who" data-who></div>
       <button class="sbtn" type="button" data-install hidden>Install on this device</button>
+      <a class="sbtn" href="venues.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21V8l9-5 9 5v13"/><path d="M9 21v-6h6v6"/></svg>Class venues</a>
       <a class="sbtn" href="admin.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Admin sign in</a>
       <div class="legal">Read from the aSc timetable PDF. T1/T2 follow the week automatically.</div>
     </div>
@@ -151,7 +152,7 @@ function renderNav() {
 function renderPicker() {
   q('[data-ctl]').hidden = true;
   q('[data-title]').textContent = mode === 'guru' ? 'Who are you?' : mode === 'kelas' ? 'Choose a class' : 'Choose a room';
-  q('[data-subtitle]').innerHTML = `<span>${mode === 'guru' ? 'Pick your name once — this device will remember it.' : 'This device will remember your choice.'}</span>${standalone ? '' : '<button class="pill" type="button" data-install style="cursor:pointer">＋ Add to home screen</button>'}`;
+  q('[data-subtitle]').innerHTML = `<span>${mode === 'guru' ? 'Pick your name once — this device will remember it.' : 'This device will remember your choice.'}</span>${mode !== 'guru' ? '<a class="pill" href="venues.html" style="text-decoration:none">Class venues map →</a>' : ''}${standalone ? '' : '<button class="pill" type="button" data-install style="cursor:pointer">＋ Add to home screen</button>'}`;
   const list = names();
   q('[data-content]').innerHTML = `<div class="picker"><label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
     <input type="search" data-pq placeholder="Search ${mode === 'guru' ? 'name' : mode === 'kelas' ? 'class' : 'room'}…" value="${esc(pq)}" aria-label="Search"></label><div class="plist" data-plist></div></div>`;
