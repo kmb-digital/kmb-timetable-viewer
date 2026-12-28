@@ -112,7 +112,7 @@ let P = null, mode = 'guru', sel = '', pm = false, pq = '', cursor = new Date(),
 const TKS = () => ['T1', 'T2'].filter(k => P[k]);
 const V0 = () => P.T1;   // nama guru/kelas sama dalam T1 & T2
 let force = 'date';
-function tkOf(date) { if (force !== 'date' && P[force]) return force; const r = window.KMBJ.weekType(P.rotation, date); return r === null ? 'T1' : r.break ? r : (P[r] ? r : 'T1'); }
+function tkOf(date) { if (force !== 'date' && P[force]) return force; const r = window.KMBJ.weekType(P.rotation, date); return r === null ? null : r.break ? r : (P[r] ? r : 'T1'); }
 function names() {
   const T = V0();
   if (mode === 'guru') { const D = T.dept || {}; return Object.keys(T.teachers).map(n => [n, T.teachers[n] && T.teachers[n] !== n ? T.teachers[n] : '', D[n] || '']).sort((a, b) => (a[1] || a[0]).localeCompare(b[1] || b[0])); }
@@ -178,7 +178,7 @@ function renderPicker() {
 function renderView() {
   const hk0 = tkOf(V.mondayOf(cursor)), hk = hk0 && !hk0.break ? hk0 : 'T1';
   const sp = spec(mode, sel, hk);
-  const R = date => { const r = tkOf(date); return r && r.break ? { brk: r.break } : { spec: spec(mode, sel, r), tk: P.T2 ? r : '' }; };
+  const R = date => { const r = tkOf(date); return r === null ? null : r.break ? { brk: r.break } : { spec: spec(mode, sel, r), tk: P.T2 ? r : '' }; };
   q('[data-ctl]').hidden = false;
   q('[data-force]').hidden = !P.T2;
   document.querySelectorAll('[data-fk]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.fk === force)));
@@ -230,7 +230,7 @@ const hm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 6
 const addD = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 const dkey = d => d.toLocaleDateString('en-MY', { weekday: 'short', day: 'numeric', month: 'short' });
 const dms = d => `${DAYS_MS[(d.getDay() + 6) % 7]} ${d.getDate()}/${d.getMonth() + 1}`;
-const tkAt = date => { const r = window.KMBJ.weekType(P.rotation, date); return r === null ? 'T1' : r.break ? null : (P[r] ? r : 'T1'); };
+const tkAt = date => { const r = window.KMBJ.weekType(P.rotation, date); return r === null ? null : r.break ? null : (P[r] ? r : 'T1'); };
 function busy(t, date, s, e) { const tk = tkAt(date); if (!tk) return false; const wd = (date.getDay() + 6) % 7;
   return P[tk].lessons.some(l => l.d === wd && l.s < e && s < l.e && l.rows.some(r => r.teachers.includes(t))); }
 /* ---------- history: past timetables kept when a new one is published ---------- */
@@ -263,7 +263,7 @@ async function openPast(id) {
     location.hash = 'guru';
   } catch (e) { toast('Could not open: ' + e.message); }
 }
-function backToCurrent() { P = window.__P = CUR; PAST = null; cursor = new Date(); location.hash = 'guru'; render(); }
+function backToCurrent() { P = window.__P = CUR; PAST = null; const st = CUR.rotation && CUR.rotation.start; cursor = st && new Date(st + 'T00:00') > new Date() ? new Date(st + 'T00:00') : new Date(); location.hash = 'guru'; render(); }
 function nextSchoolDay(d) { d = new Date(d.getFullYear(), d.getMonth(), d.getDate()); while ((d.getDay() + 6) % 7 > 4) d = addD(d, 1); return d; }
 function renderSwap() {
   q('[data-ctl]').hidden = true;
@@ -400,7 +400,9 @@ function fail(title, msg) {
     } else pub = JSON.parse(mem.get('kmbv.pub') || 'null');
     if (!pub) return fail('Timetable not published yet', 'The timetable coordinator has not published a timetable yet. Please check again later.');
     if (!pub.T1) pub = { T1: pub, rotation: { start: null, breaks: [] }, at: pub.at };
-    pub.at = pub.at || (pub.T1 && pub.T1.at); P = CUR = window.__P = pub; render();
+    pub.at = pub.at || (pub.T1 && pub.T1.at); P = CUR = window.__P = pub;
+    const st = pub.rotation && pub.rotation.start; if (st && new Date(st + 'T00:00') > new Date()) cursor = new Date(st + 'T00:00');
+    render();
   } catch (e) { fail('Could not load the timetable', e.message || 'Check your internet connection and try again.'); }
 })();
 }

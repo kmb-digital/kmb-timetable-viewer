@@ -289,10 +289,11 @@ function rPreview() {
   PB = built();
   const T = PB.T1, list = pv.mode === 'guru' ? Object.keys(T.teachers).sort() : pv.mode === 'kelas' ? Object.keys(T.classes) : [...new Set(['T1', 'T2'].filter(k => PB[k]).flatMap(k => PB[k].lessons.flatMap(l => l.rows.map(r => r.room)).filter(Boolean)))].sort();
   if (!list.includes(pv.who)) pv.who = list[0] || '';
-  const tkOf = date => { if (pv.force !== 'date' && PB[pv.force]) return pv.force; const r = KMBJ.weekType(PB.rotation, date); return r === null ? 'T1' : r.break ? r : PB[r] ? r : 'T1'; };
+  const tkOf = date => { if (pv.force !== 'date' && PB[pv.force]) return pv.force; const r = KMBJ.weekType(PB.rotation, date); return r === null ? null : r.break ? r : PB[r] ? r : 'T1'; };
   const sp = spec(PB, pv.mode, pv.who, 'T1');
   q('[data-subtitle]').innerHTML = `<span class="pill">${sp.n} periods in T1</span><span class="pill">${(sp.mins / 60).toFixed(1)} hrs/week</span>`;
-  const R = date => { const r = tkOf(date); return r && r.break ? { brk: r.break } : { spec: spec(PB, pv.mode, pv.who, r), tk: PB.T2 ? r : '' }; };
+  if (!pv.moved && PB.rotation.start && new Date(PB.rotation.start + 'T00:00') > new Date()) { pv.cursor = new Date(PB.rotation.start + 'T00:00'); pv.moved = true; }
+  const R = date => { const r = tkOf(date); return r === null ? null : r.break ? { brk: r.break } : { spec: spec(PB, pv.mode, pv.who, r), tk: PB.T2 ? r : '' }; };
   q('[data-content]').innerHTML = `<div class="st-tools">
       <div class="seg">${['guru', 'kelas', 'bilik'].map(m => `<button class="ib" type="button" data-pmode="${m}" aria-pressed="${m === pv.mode}" style="padding:0 10px">${{ guru: 'Teacher', kelas: 'Class', bilik: 'Room' }[m]}</button>`).join('')}</div>
       <select class="pick" data-pwho>${list.map(n => `<option value="${esc(n)}"${n === pv.who ? ' selected' : ''}>${esc(n + (pv.mode === 'guru' && T.teachers[n] !== n ? ' — ' + T.teachers[n] : ''))}</option>`).join('')}</select>
