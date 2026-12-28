@@ -95,7 +95,9 @@
     const days = [];
     for (const it of pg.items) { const di = DAYRE.findIndex(r => r.test(it.t.replace(/[^A-Za-z]/g, ''))); if (di >= 0 && it.x1 <= X0 + 4 && it.top > rowY) days.push({ di, cy: (it.top + it.bottom) / 2 }); }
     // band boundaries = long horizontal lines inside the table
-    const longY = cluster(pg.Hs.filter(h => h.b - h.a > width * 0.8 && h.y > rowY).map(h => h.y), 1.2);
+    // (a full-height BREAK column can cut these lines into pieces, so add up the pieces at each height)
+    const longY = cluster(pg.Hs.filter(h => h.y > rowY).map(h => h.y), 1.2).filter(y =>
+      pg.Hs.filter(h => Math.abs(h.y - y) < 1.5).reduce((t, h) => t + Math.max(0, Math.min(h.b, X1) - Math.max(h.a, X0)), 0) > width * 0.6);
     const bands = [];
     for (const dl of days.sort((a, b) => a.cy - b.cy)) {
       const y0 = Math.max(...longY.filter(y => y < dl.cy)), y1 = Math.min(...longY.filter(y => y > dl.cy));
@@ -236,13 +238,20 @@
     const warn = [], first = tPages.find(p => p.G) || (cPages || []).find(p => p.G);
     if (!first) throw new Error('No timetable grid was found in this PDF. Export it from aSc as "Teachers" (one teacher per page).');
     const cols = first.G.cols.map(c => ({ label: c.label, s: c.tm.s, e: c.tm.e }));
+    // pages can print a different set of columns (e.g. class pages show the break as "9:40-10:10"):
+    // match each page column to the main grid by its clock time
+    const remap = G => G.cols.map(c => { let k = cols.findIndex(g => g.s === c.tm.s);
+      if (k < 0) k = cols.findIndex(g => Math.min(g.e, c.tm.e) - Math.max(g.s, c.tm.s) >= (c.tm.e - c.tm.s) / 2); return k; });
+    const mapCols = (m, cs) => [...new Set(cs.map(i => m[i]).filter(i => i >= 0))];
     const ev = [];
     const teacherNames = [];
     for (const p of tPages) {
       if (!p.G) { if (p.title) warn.push(`Page ${p.n} (${p.title}): no timetable grid found — skipped`); continue; }
       const name = stripPrefix(p.title, /^(guru|teacher|pensyarah|lecturer)\s+/i) || ('Page ' + p.n);
       teacherNames.push(name);
-      for (const c of p.cells) {
+      const m = remap(p.G);
+      for (const c0 of p.cells) {
+        const c = Object.assign({}, c0, { cols: mapCols(m, c0.cols) }); if (!c.cols.length) continue;
         const x = teacherCell(c);
         if (!x.classes.length && x.extra) warn.push(`${name}: ${['Mon', 'Tue', 'Wed', 'Thu', 'Fri'][c.d]} ${cols[c.cols[0]].label} — could not read "${x.extra}"`);
         ev.push({ teacher: name, d: c.d, cols: c.cols, part: c.part, frac: c.frac, subj: x.subj, classes: x.classes, room: x.room || '' });
@@ -253,11 +262,21 @@
     for (const p of cPages || []) {
       if (!p.G) continue;
       const cls = nospace(stripPrefix(p.title, /^(kelas|class)\s+/i));
-      for (const c of p.cells) { const x = classCell(c); cev.push({ cls, d: c.d, cols: c.cols, subj: x.subj, toks: x.toks, lab: x.lab, used: false }); }
+      const m = remap(p.G);
+      for (const c of p.cells) { const cc = mapCols(m, c.cols); if (!cc.length) continue; const x = classCell(c); cev.push({ cls, d: c.d, cols: cc, subj: x.subj, toks: x.toks, lab: x.lab, used: false }); }
     }
     const allClassCodes = new Set(ev.flatMap(e => e.classes));
     cev.forEach(c => allClassCodes.add(c.cls));
     const overlap = (a, b) => a.some(x => b.includes(x));
+    // overlapping text can garble a subject on one page ("DSSLREMEDIALDGS/SELURUH"); if a co-teacher's page shows the same
+    // lesson (same day, time and classes) with a subject seen elsewhere, use that one
+    const seen = {}; ev.forEach(e => seen[sk(e.subj)] = (seen[sk(e.subj)] || 0) + 1);
+    for (const e of ev) {
+      if (seen[sk(e.subj)] > 1 && !/SELURUH/.test(e.subj)) continue;
+      const cl = e.classes.slice().sort().join('/');
+      const o = ev.find(x => x !== e && x.d === e.d && x.cols.join() === e.cols.join() && x.classes.slice().sort().join('/') === cl && seen[sk(x.subj)] > 1 && !/SELURUH/.test(x.subj));
+      if (o) e.subj = o.subj; else e.subj = e.subj.replace(/\/?SELURUH.*$/, '');
+    }
     // group teacher events into lessons: same day, columns, subject, classes
     const key = e => [e.d, e.cols.join(','), nospace(e.subj), e.classes.slice().sort().join('/')].join('|');
     const G = {};
@@ -315,7 +334,7 @@
     }
     const all = rows.concat(Object.values(extra)).map(r => ({ d: r.d, cols: r.cols, subj: r.subj, classes: r.classes, teachers: r.teachers.slice().sort(), room: r.room || '' }));
     const title = (tPages.find(p => p.sub) || {}).sub || '';
-    return { title, cols, rows: all, names: teacherNames, warnings: warn,
+    return { title, cols, rows: all, names: teacherNames, shorts: Object.values(short), warnings: warn,
       stats: { pages: tPages.length, teachers: teacherNames.length, rows: all.length, rooms: new Set(all.map(r => r.room).filter(Boolean)).size, noRoom: rows.filter(r => r.classes.length && !r.room).length, extra: Object.keys(extra).length } };
   }
 
@@ -325,7 +344,12 @@
     map = map || {};
     const names = new Set(), words = new Set();
     for (const n of ex.names || []) { names.add(sk(n)); for (const w of U(n).split(/[\s.()]+/)) if (w.length >= 4) words.add(w); }
-    const clean = r => String(r || '').split('/').map(p => p.trim()).filter(p => p && !/[a-z]/.test(p) && !names.has(sk(p)) && !words.has(U(p)));
+    for (const n of ex.shorts || []) names.add(sk(n));
+    // a room has a number or a room word (LAB, LT1, HALL…); names written after it (e.g. "PHYLAB1 ZINIE") are dropped,
+    // and a part with no room word at all (a list of teacher names) is not a room — unless the admin renamed it
+    const ROOMW = /\d|LAB|^LT|HALL|DEWAN|BILIK|ROOM|MAKMAL|LIBRARY|PERPUS|STUDIO|GYM|SURAU|AUDITORIUM|KELAS/;
+    const roomPart = p => { if (Object.prototype.hasOwnProperty.call(map, p)) return p; const w = p.split(/\s+/); let last = -1; w.forEach((x, i) => { if (ROOMW.test(x)) last = i; }); return last < 0 ? '' : w.slice(0, last + 1).join(' '); };
+    const clean = r => String(r || '').split('/').map(p => p.trim()).filter(p => p && !/[a-z]/.test(p) && !names.has(sk(p)) && !words.has(U(p))).map(roomPart).filter(Boolean);
     return r => [...new Set(clean(r).map(p => Object.prototype.hasOwnProperty.call(map, p) ? map[p] : p).filter(Boolean))].join('/');
   }
   function roomList(ex, map) {   // [{raw, n}] after the automatic clean, before renames
@@ -377,8 +401,10 @@
   function defaultGroups(cols) {
     const T = cols.map(c => c.label);
     const y1 = T.slice(), y2 = T.slice();
-    const i = cols.findIndex(c => c.s === 9 * 60 + 40);   // 9:40 column
+    const i = cols.findIndex(c => c.s === 9 * 60 + 40);   // old layout: a 9:40 column (Y2 break)
     if (i >= 0) { y2[i] = T[i] + ' BREAK'; y1[i] = '9:40-10:30'; if (cols[i + 1]) y1[i + 1] = '10:30-11:00 BREAK'; }
+    else { const j = cols.findIndex(c => c.s === 10 * 60 + 10);   // new layout: BREAK column, period 3 printed as 10:10-11:00
+      if (j >= 0) y1[j] = '9:40-10:30'; }
     return [{ prog: 'IB', yr: 'Y1', match: 'S26 A26', times: y1 }, { prog: 'IB', yr: 'Y2', match: 'S25 A25', times: y2 }];
   }
 

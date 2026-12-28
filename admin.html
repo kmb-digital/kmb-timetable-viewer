@@ -98,7 +98,7 @@
 <script src="config.js?v=2"></script>
 <script src="view.js?v=1"></script>
 <script src="rot.js?v=1"></script>
-<script src="asc.js?v=3"></script>
+<script src="asc.js?v=4"></script>
 <script>
 {
 const V = window.KMBV, A = window.ASC, esc = V.esc, q = s => document.querySelector(s), qa = s => [...document.querySelectorAll(s)];
@@ -323,7 +323,13 @@ async function onFile(k, kind, file) {
     if (kind === 'c' && !RAW[k].t) { toast('Upload the Teachers PDF again in this session, then the Classes PDF'); render(); return; }
     S[k] = A.build(RAW[k].t, RAW[k].c || []);
     S.files[k] = Object.assign(S.files[k] || {}, { [kind]: file.name }); if (kind === 't') delete S.files[k].c;
-    if (!S.groups.length) S.groups = A.defaultGroups(S[k].cols);
+    const lab = S[k].cols.map(c => c.label).join('|');
+    if (!S.groups.length || (S.groupCols && S.groupCols !== lab) || S.groups.some(g => g.times && g.times.length !== S[k].cols.length)) {
+      const old = S.groups; S.groups = A.defaultGroups(S[k].cols);
+      old.forEach((g, i) => { if (S.groups[i]) Object.assign(S.groups[i], { prog: g.prog, yr: g.yr, match: g.match }); });
+      if (old.length) toast('The PDF has different period columns — bell times were reset. Please check Bell times.');
+    }
+    S.groupCols = lab;
     if (!S.rotation.start && S.T1 && S.T2) toast('Now set the first T1 week on the "T1 / T2 weeks" page');
     save(); render();
     toast(`${k}: ${S[k].stats.teachers} teachers and ${S[k].stats.rows} lessons read`);
