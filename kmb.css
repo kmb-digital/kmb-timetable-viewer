@@ -363,3 +363,10 @@ button.ag-it{cursor:pointer}
 .dchip[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:#fff}.dchip[aria-pressed="true"] i{color:#C9D4EA}
 .dhead{grid-column:1/-1;margin:12px 0 0;font-size:13px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
 .dhead:first-child{margin-top:0}
+.msheet{align-items:flex-end;padding:0}
+.msheet .dlg{width:100%;border-radius:20px 20px 0 0;padding:16px 16px max(18px,env(safe-area-inset-bottom))}
+.mitem{appearance:none;display:flex;align-items:center;gap:14px;width:100%;text-align:left;font:inherit;color:var(--ink);background:none;border:0;padding:13px 4px;text-decoration:none;cursor:pointer}
+.mitem+.mitem{border-top:1px solid var(--line)}
+.mitem .mic{width:40px;height:40px;border-radius:12px;background:var(--sand,#F4EFE6);color:var(--navy);display:grid;place-items:center;flex:none}
+.mitem b{display:block;font-size:15px}.mitem small{display:block;font-size:12.5px;color:var(--muted)}
+@media (min-width:721px){.msheet{align-items:center;padding:20px}.msheet .dlg{width:min(420px,100%);border-radius:20px}}
