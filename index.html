@@ -396,7 +396,7 @@ function fail(title, msg) {
       const r = await fetch(API + '?action=jadual'); const j = await r.json();
       if (!j.ok) throw new Error(j.error);
       pub = j.published;
-    } else { pub = JSON.parse(mem.get('kmbv.pub') || 'null'); if (!pub) { const r = await fetch('sample.json?v=1'); pub = await r.json(); setTimeout(() => toast('Sample timetable — not yet connected to the Google Sheet'), 600); } }
+    } else pub = JSON.parse(mem.get('kmbv.pub') || 'null');
     if (!pub) return fail('Timetable not published yet', 'The timetable coordinator has not published a timetable yet. Please check again later.');
     if (!pub.T1) pub = { T1: pub, rotation: { start: null, breaks: [] }, at: pub.at };
     pub.at = pub.at || (pub.T1 && pub.T1.at); P = CUR = window.__P = pub; render();
