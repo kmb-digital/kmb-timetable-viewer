@@ -181,7 +181,9 @@ function renderView() {
   const R = date => { const r = tkOf(date); return r === null ? null : r.break ? { brk: r.break } : { spec: spec(mode, sel, r), tk: P.T2 ? r : '' }; };
   q('[data-ctl]').hidden = false;
   q('[data-force]').hidden = !P.T2;
-  document.querySelectorAll('[data-fk]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.fk === force)));
+  // with a rotation, T1 / T2 jump to the nearest week of that type and show which one is on screen
+  const rot = !!(P.rotation && P.rotation.start), cur = hk0 && !hk0.break ? hk0 : null;
+  document.querySelectorAll('[data-fk]').forEach(x => { x.hidden = rot && x.dataset.fk === 'date'; x.setAttribute('aria-pressed', String(rot ? x.dataset.fk === cur : x.dataset.fk === force)); });
   const nl = names(), opt = ([v, l]) => `<option value="${esc(v)}">${esc(mode === 'guru' && l ? l : v + (l ? ' — ' + l : ''))}</option>`;
   const dg = mode === 'guru' ? [...new Set(nl.map(x => x[2]).filter(Boolean))].sort() : [];
   q('[data-pick]').innerHTML = dg.length ? dg.concat(['']).map(d => { const xs = nl.filter(x => (x[2] || '') === d); return xs.length ? `<optgroup label="${esc(d || 'Others')}">${xs.map(opt).join('')}</optgroup>` : ''; }).join('') : nl.map(opt).join('');
@@ -210,7 +212,16 @@ document.addEventListener('click', e => {
   const vw = e.target.closest('[data-view]'); if (vw) { view = vw.dataset.view; mem.set('kmbv.view', view); renderView(); return; }
   const st = e.target.closest('[data-step]'); if (st) { cursor = V.stepDate(view, cursor, +st.dataset.step); renderView(); return; }
   const gd = e.target.closest('[data-goday]'); if (gd) { cursor = new Date(gd.dataset.goday); if (!(view === 'month' && MQ.matches)) view = 'day'; renderView(); return; }
-  const fk = e.target.closest('[data-fk]'); if (fk) { force = fk.dataset.fk; renderView(); return; }
+  const fk = e.target.closest('[data-fk]'); if (fk) {
+    if (P.rotation && P.rotation.start && fk.dataset.fk !== 'date') {
+      force = 'date'; const want = fk.dataset.fk, m0 = V.mondayOf(cursor);
+      let hit = null;
+      const thisWk = V.mondayOf(new Date());   // nearest week of that type; an earlier week only if it is not in the past
+      for (let i = 0; i < 26 && !hit; i++) for (const sgn of i ? [-1, 1] : [1]) { const m = new Date(m0.getFullYear(), m0.getMonth(), m0.getDate() + sgn * 7 * i); if ((sgn > 0 || m >= thisWk) && window.KMBJ.weekType(P.rotation, m) === want) { hit = m; break; } }
+      if (hit) { const dow = (cursor.getDay() + 6) % 7; cursor = new Date(hit.getFullYear(), hit.getMonth(), hit.getDate() + (view === 'day' ? Math.min(dow, 4) : 0)); }
+      else toast(`No ${want} week nearby`);
+    } else force = fk.dataset.fk;
+    renderView(); return; }
   const t = e.target.closest('[data-pm]'); if (t) { pm = t.dataset.pm === '1'; renderView(); return; }
   if (e.target.closest('[data-backcur]')) { backToCurrent(); return; }
   const arc = e.target.closest('[data-arc]'); if (arc) { openPast(arc.dataset.arc); return; }
