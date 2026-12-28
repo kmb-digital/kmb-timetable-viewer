@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="kmb.css?v=8">
+<link rel="stylesheet" href="kmb.css?v=9">
 <style>
 .tslots{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
 .slot h3{display:flex;align-items:center;gap:10px}
@@ -98,7 +98,7 @@
 <script src="config.js?v=2"></script>
 <script src="view.js?v=1"></script>
 <script src="rot.js?v=1"></script>
-<script src="asc.js?v=2"></script>
+<script src="asc.js?v=3"></script>
 <script>
 {
 const V = window.KMBV, A = window.ASC, esc = V.esc, q = s => document.querySelector(s), qa = s => [...document.querySelectorAll(s)];
@@ -110,7 +110,8 @@ if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.clo
 
 /* draft = {T1: extracted, T2: extracted, files:{T1:{t,c},T2:{…}}, rotation:{start,breaks}, groups:[…], fullNames:{}} */
 let S = null, dirty = false, mode = 'import', pubAt = null;
-const empty = () => ({ T1: null, T2: null, files: {}, rotation: { start: '', breaks: [] }, groups: [], fullNames: {}, roomMap: {} });
+const empty = () => ({ T1: null, T2: null, files: {}, rotation: { start: '', breaks: [] }, groups: [], fullNames: {}, roomMap: {}, dept: {} });
+const DEPTS = ['LANGUAGE DEPARTMENT', 'MATHEMATICS', 'SCIENCE', 'SOCIAL SCIENCES', 'MANAGEMENT'];
 const save = () => { dirty = true; if (!mem.set('kmbv.admin', JSON.stringify(S))) toast('Draft too big for this browser — publish to keep it'); status(); };
 const TKS = () => ['T1', 'T2'].filter(k => S[k]);
 const cols = () => (S.T1 || S.T2 || {}).cols || [];
@@ -130,7 +131,7 @@ const SHORT = { hist: 'History', import: 'PDF', rot: 'Weeks', bells: 'Bells', na
 /* ---------- build the published timetable ---------- */
 function built() {
   const out = { rotation: { start: S.rotation.start || null, breaks: (S.rotation.breaks || []).filter(b => b.from && b.to) } };
-  for (const k of TKS()) out[k] = A.assemble(S[k], { groups: S.groups, fullNames: S.fullNames, roomMap: S.roomMap || {} });
+  for (const k of TKS()) out[k] = A.assemble(S[k], { groups: S.groups, fullNames: S.fullNames, roomMap: S.roomMap || {}, dept: S.dept || {} });
   if (!out.T1 && out.T2) { out.T1 = out.T2; delete out.T2; }
   out.label = S.label || (S.T1 || S.T2).title || 'Timetable';
   return out;
@@ -218,16 +219,42 @@ function rBells() {
   q('[data-content]').innerHTML = h;
 }
 
-let nq = '';
+let nq = '', nd = '';
 function rNames() {
+  S.dept = S.dept || {};
   const names = [...new Set(TKS().flatMap(k => S[k].names))].sort();
-  q('[data-subtitle]').innerHTML = '<span>Names come from the aSc page titles. Make them consistent here — teachers see these names everywhere.</span>';
+  q('[data-subtitle]').innerHTML = '<span>Teachers pick their own name from this list, grouped by department.</span>';
   if (!names.length) { q('[data-content]').innerHTML = '<div class="empty"><b>Upload a PDF first</b>Teacher names come from the PDF pages.</div>'; return; }
-  q('[data-content]').innerHTML = `<div class="st-tools"><label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" data-nq placeholder="Filter names…" value="${esc(nq)}"></label><span class="st-count">${names.length} teachers</span><button class="btn" type="button" data-tidy>Tidy all names</button><button class="btn ghost" type="button" data-untidy>Clear all</button></div>
-    <div class="st-help">Names are shown to teachers exactly as below (on cards, in class view and in swap messages). <b>Tidy all names</b> fills the empty ones in the same style — e.g. <code>DR.MELOR</code> → <code>Dr Melor</code>, <code>TS DR FAZILA</code> → <code>Ts Dr Fazila</code>. You can still edit any name.</div>
-    <div class="st-wrap nm"><table class="st-tbl"><thead><tr><th class="st-n">#</th><th>Name in aSc</th><th>Name shown to teachers</th></tr></thead><tbody data-nbody></tbody></table></div>`;
-  const draw = () => { const ql = nq.toLowerCase(); q('[data-nbody]').innerHTML = names.filter(n => (n + ' ' + (S.fullNames[n] || '')).toLowerCase().includes(ql)).map((n, i) => `<tr><td class="st-n">${i + 1}</td><td><span class="ro"><b>${esc(n)}</b></span></td><td><input data-fn="${esc(n)}" value="${esc(S.fullNames[n] || '')}" placeholder="${esc(A.tidyName(n))}"></td></tr>`).join(''); };
+  const depts = [...new Set(DEPTS.concat(Object.values(S.dept)))].filter(Boolean);
+  const done = names.filter(n => S.fullNames[n] && S.dept[n]).length;
+  q('[data-content]').innerHTML = `<div class="st-tools"><label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" data-nq placeholder="Filter names…" value="${esc(nq)}"></label>
+      <select class="pick" data-nd><option value="">All departments</option><option value="-"${nd === '-' ? ' selected' : ''}>No department yet</option>${depts.map(d => `<option${d === nd ? ' selected' : ''}>${esc(d)}</option>`).join('')}</select>
+      <span class="st-count">${done} of ${names.length} complete</span>
+      <button class="btn" type="button" data-npaste>Paste from Excel</button><button class="btn ghost" type="button" data-tidy>Tidy empty names</button></div>
+    <div class="st-help">Teachers see the <b>full name</b>, grouped by <b>department</b>. Fastest way: copy three columns from your staff list in Excel — <code>aSc name</code>, <code>Full name</code>, <code>Department</code> — and use <b>Paste from Excel</b>.</div>
+    <datalist id="dl-d">${depts.map(d => `<option value="${esc(d)}">`).join('')}</datalist>
+    <div class="st-wrap nm"><table class="st-tbl"><thead><tr><th class="st-n">#</th><th>Name in aSc</th><th>Full name shown to teachers</th><th>Department</th></tr></thead><tbody data-nbody></tbody></table></div>`;
+  const draw = () => { const ql = nq.toLowerCase();
+    q('[data-nbody]').innerHTML = names.filter(n => (n + ' ' + (S.fullNames[n] || '')).toLowerCase().includes(ql) && (!nd || (nd === '-' ? !S.dept[n] : S.dept[n] === nd))).map((n, i) => `<tr><td class="st-n">${i + 1}</td><td><span class="ro"><b>${esc(n)}</b></span></td><td><input data-fn="${esc(n)}" value="${esc(S.fullNames[n] || '')}" placeholder="${esc(A.tidyName(n))}"></td><td><input list="dl-d" data-dp="${esc(n)}" value="${esc(S.dept[n] || '')}" placeholder="Choose…" style="width:210px"></td></tr>`).join('') || '<tr><td colspan="4" class="st-empty">No names match.</td></tr>'; };
   draw(); q('[data-nq]').oninput = e => { nq = e.target.value; draw(); };
+}
+function pasteNames() {
+  q('[data-layer]').innerHTML = `<div class="scrim" data-scrim><form class="dlg" data-npf><div class="dlg-h"><h3>Paste from Excel</h3><button class="x" type="button" data-close aria-label="Close">✕</button></div>
+    <p style="color:var(--muted);margin-top:0">In Excel, select three columns — <b>aSc name</b>, <b>Full name</b>, <b>Department</b> — copy, then paste below. The aSc name must match the name in the PDF (spaces and capitals don't matter). Leave a column empty to keep what is there.</p>
+    <textarea id="nptxt" rows="10" style="width:100%;font:13px var(--mono,monospace);border:1px solid var(--line2);border-radius:10px;padding:10px" placeholder="SURYANI SULONG&#9;Suryani binti Sulong&#9;SOCIAL SCIENCES"></textarea>
+    <p data-npres style="font-size:13px;color:var(--muted)"></p>
+    <button class="btn navy" style="width:100%;justify-content:center;height:44px">Apply</button></form></div>`;
+  q('#nptxt').focus();
+  q('[data-npf]').onsubmit = e => { e.preventDefault();
+    const names = [...new Set(TKS().flatMap(k => S[k].names))], key = x => String(x || '').toUpperCase().replace(/[^A-Z0-9]/g, ''), byK = {};
+    names.forEach(n => byK[key(n)] = n);
+    let ok = 0; const miss = [];
+    for (const line of q('#nptxt').value.split(/\r?\n/)) { const c = line.split('\t').map(x => x.trim()); if (!c[0]) continue;
+      const n = byK[key(c[0])]; if (!n) { miss.push(c[0]); continue; }
+      if (c[1]) S.fullNames[n] = c[1]; if (c[2]) S.dept[n] = c[2].toUpperCase(); ok++; }
+    save(); rNames();
+    if (miss.length) { q('[data-npres]').innerHTML = `${ok} updated. <b style="color:var(--crimson)">Not found in the PDF (${miss.length}):</b> ${esc(miss.slice(0, 12).join(', '))}${miss.length > 12 ? '…' : ''}`; return; }
+    q('[data-layer]').innerHTML = ''; rNames(); toast(`${ok} teachers updated`); };
 }
 
 function rRooms() {
@@ -367,7 +394,7 @@ async function publish() {
 async function doPublish(archive, oldLabel) {
   qa('[data-pub]').forEach(b => b.disabled = true);
   try {
-    const src = { T1: S.T1, T2: S.T2, files: S.files, rotation: S.rotation, groups: S.groups, fullNames: S.fullNames, roomMap: S.roomMap || {}, label: S.label };
+    const src = { T1: S.T1, T2: S.T2, files: S.files, rotation: S.rotation, groups: S.groups, fullNames: S.fullNames, roomMap: S.roomMap || {}, dept: S.dept || {}, label: S.label };
     const j = await api('POST', { action: 'terbit', key: getKey(), published: built(), source: src, archive, archiveLabel: oldLabel || '' });
     dirty = false; pubAt = j.at; mem.set('kmbv.admin', JSON.stringify(S)); mem.set('kmbv.dirty', ''); status();
     toast(archive ? 'Published — the previous timetable is now in History' : 'Published — teachers can see it now');
@@ -405,6 +432,7 @@ document.addEventListener('click', e => {
   if (t.closest('[data-gdef]')) { if (confirm('Replace the year groups with the KMB default?')) { S.groups = A.defaultGroups(cols()); save(); rBells(); } return; }
   const gd = t.closest('[data-gdel]'); if (gd) { S.groups.splice(+gd.dataset.gdel, 1); save(); rBells(); return; }
   const hd = t.closest('[data-hdel]'); if (hd) { const x = AH.find(a => a.id === hd.dataset.hdel); if (confirm(`Remove "${x ? x.label : ''}" from History? Teachers will no longer be able to open it.`)) api('POST', { action: 'padamArkib', key: getKey(), id: hd.dataset.hdel }).then(() => { toast('Removed'); rHist(); }, er => toast(er.message)); return; }
+  if (t.closest('[data-npaste]')) return pasteNames();
   if (t.closest('[data-tidy]')) { const ns = [...new Set(TKS().flatMap(k => S[k].names))]; let n = 0; ns.forEach(x => { if (!S.fullNames[x]) { S.fullNames[x] = A.tidyName(x); n++; } }); save(); rNames(); toast(n ? `${n} names tidied — check them, then publish` : 'All names already have a display name'); return; }
   if (t.closest('[data-untidy]')) { if (confirm('Clear every display name? Teachers will see the aSc names again.')) { S.fullNames = {}; save(); rNames(); } return; }
   const pm = t.closest('[data-pmode]'); if (pm) { pv.mode = pm.dataset.pmode; pv.who = ''; rPreview(); return; }
@@ -420,6 +448,8 @@ document.addEventListener('change', e => {
   if (t.matches('[data-rstart]')) { S.rotation.start = t.value; save(); if (t.value && new Date(t.value + 'T00:00').getDay() !== 1) toast('Tip: the first T1 week should start on a Monday'); rRot(); return; }
   if (t.matches('[data-b]')) { const [i, f] = t.dataset.b.split(':'); S.rotation.breaks[+i][f] = t.value; save(); if (f !== 'name') rRot(); return; }
   if (t.matches('[data-g]')) { const [i, f] = t.dataset.g.split(':'), g = S.groups[+i]; if (f[0] === 't' && f !== 'times') { g.times = g.times || cols().map(c => c.label); g.times[+f.slice(1)] = t.value.trim(); } else g[f] = t.value.trim(); save(); rBells(); return; }
+  if (t.matches('[data-nd]')) { nd = t.value; rNames(); return; }
+  if (t.matches('[data-dp]')) { const n = t.dataset.dp, v = t.value.trim().toUpperCase(); if (v) S.dept[n] = v; else delete S.dept[n]; t.value = v; save(); return; }
   if (t.matches('[data-fn]')) { const n = t.dataset.fn; if (t.value.trim()) S.fullNames[n] = t.value.trim(); else delete S.fullNames[n]; save(); return; }
   if (t.matches('[data-pwho]')) { pv.who = t.value; rPreview(); return; }
   if (t.matches('[data-rm2]')) { const r = t.dataset.rm2, v = t.value.trim().toUpperCase(); if (v && v !== r) S.roomMap[r] = v; else delete S.roomMap[r]; save(); rRooms(); return; }

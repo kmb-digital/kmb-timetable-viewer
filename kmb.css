@@ -357,3 +357,9 @@ button.ag-it{cursor:pointer}
 .hcard b{display:block;font-size:15.5px;font-weight:800}.hcard span{display:block;font-size:13px;color:var(--muted);margin-top:2px}
 .hcard.on{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-tint)}
 .hcard:hover{border-color:var(--line2)}
+.dchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.dchip{appearance:none;border:1px solid var(--line2);background:var(--white);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;font-weight:700;color:var(--ink2);cursor:pointer}
+.dchip i{font-style:normal;color:var(--muted);font-weight:600;margin-left:2px}
+.dchip[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:#fff}.dchip[aria-pressed="true"] i{color:#C9D4EA}
+.dhead{grid-column:1/-1;margin:12px 0 0;font-size:13px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.dhead:first-child{margin-top:0}

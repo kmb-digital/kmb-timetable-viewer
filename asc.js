@@ -368,7 +368,9 @@
     for (const c of [...new Set(ex.rows.flatMap(r => r.classes))].sort()) { const g = groupOf(c); classes[c] = { prog: g ? g.prog : '', yr: g ? g.yr : '' }; }
     const full = opt.fullNames || {}, teachers = {};
     for (const n of [...new Set(ex.names.concat(ex.rows.flatMap(r => r.teachers)))].sort()) teachers[n] = (full[n] || '').trim() || n;
-    return { source: ex.title, lessons, fixed: [], bells, teachers, classes };
+    const dm = opt.dept || {}, dept = {};
+    for (const n of Object.keys(teachers)) if (dm[n]) dept[n] = dm[n];
+    return { source: ex.title, lessons, fixed: [], bells, teachers, dept, classes };
   }
 
   /* default year groups for KMB (editable on the import page) */
