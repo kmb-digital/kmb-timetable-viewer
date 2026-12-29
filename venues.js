@@ -12,7 +12,10 @@ const CSS = `.vbar{background:var(--white,#fff);border:1px solid var(--line);bor
 .bld h2{margin:0 0 12px;font-size:16px;font-weight:800;display:flex;align-items:center;gap:10px}
 .bld h2 .tag{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:var(--sand,#F4EFE6);color:#7A5A2B;border-radius:6px;padding:3px 8px}
 .bld h2 small{margin-left:auto;font-size:12.5px;font-weight:600;color:var(--muted)}
+.pscroll{overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px;scrollbar-width:thin}
 .plan{display:grid;gap:6px}
+.bld{min-width:0;max-width:100%}
+.bld.ovf h2 small::after{content:' · swipe sideways ↔';color:var(--crimson,#B3222B)}
 .fl{font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;justify-content:flex-end;padding-right:4px;text-align:right;line-height:1.2}
 .rm{position:relative;border-radius:10px;padding:8px 9px 7px;min-height:66px;display:flex;flex-direction:column;justify-content:space-between;border:1px solid transparent;text-decoration:none;color:inherit;transition:transform .12s,box-shadow .12s,opacity .15s}
 .rm .lr{font-size:11px;font-weight:800;letter-spacing:.03em;opacity:.75}
@@ -101,7 +104,9 @@ function tile([lr, k, lab, n, g]) {
 }
 const count = rows => rows.filter(r => r[1] === 'class').length;
 q('[data-plans]').innerHTML = [['West Wing', 'Block A', W, 'west'], ['East Wing', 'Block B', E, 'east'], ['Cabin', 'Block C', C, 'cabin']].map(([name, tag, rows, cl]) =>
-  `<section class="bld"><h2>${name}<small>${count(rows)} classes</small></h2><div class="plan ${cl}">${rows.map(tile).join('')}</div></section>`).join('');
+  `<section class="bld"><h2>${name}<small>${count(rows)} classes</small></h2><div class="pscroll"><div class="plan ${cl}">${rows.map(tile).join('')}</div></div></section>`).join('');
+const ovf = () => qa('.pscroll').forEach(e => e.parentNode.classList.toggle('ovf', e.scrollWidth > e.clientWidth + 2));
+requestAnimationFrame(ovf); addEventListener('resize', ovf);
 q('[data-chips]').innerHTML = GROUPS.map(([k, lab, c]) => `<button type="button" class="chip" data-g="${k}" aria-pressed="false"><i style="background:${c};border:1px solid rgba(0,0,0,.12)"></i>${lab}</button>`).join('');
 
 let on = new Set();
@@ -109,7 +114,7 @@ function apply() {
   const v = q('[data-q]').value.trim().toLowerCase();
   qa('.plan').forEach(p => { p.classList.toggle('dim', !!v); p.classList.toggle('fdim', !v && on.size > 0); });
   qa('.rm').forEach(r => { r.classList.toggle('hit', !!v && (r.dataset.find || '').includes(v)); r.classList.toggle('off', on.size > 0 && !on.has(r.dataset.grp)); });
-  if (v) { const h = q('.rm.hit'); if (h) h.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+  if (v) { const h = q('.rm.hit'); if (h) h.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' }); }
 }
 q('[data-q]').oninput = apply;
 qa('[data-g]').forEach(b => b.onclick = () => { const k = b.dataset.g; on.has(k) ? on.delete(k) : on.add(k); b.setAttribute('aria-pressed', String(on.has(k))); apply(); });
