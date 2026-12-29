@@ -111,7 +111,7 @@ if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.clo
 /* draft = {T1: extracted, T2: extracted, files:{T1:{t,c},T2:{…}}, rotation:{start,breaks}, groups:[…], fullNames:{}} */
 let S = null, dirty = false, mode = 'import', pubAt = null;
 const empty = () => ({ T1: null, T2: null, files: {}, rotation: { start: '', breaks: [] }, groups: [], fullNames: {}, roomMap: {}, dept: {} });
-const DEPTS = ['LANGUAGE DEPARTMENT', 'MATHEMATICS', 'SCIENCE', 'SOCIAL SCIENCES'];
+const DEPTS = ['CAS', 'LANGUAGE DEPARTMENT', 'MATHEMATICS', 'SCIENCE', 'SOCIAL SCIENCES'];
 const save = () => { dirty = true; if (!mem.set('kmbv.admin', JSON.stringify(S))) toast('Draft too big for this browser — publish to keep it'); status(); };
 const TKS = () => ['T1', 'T2'].filter(k => S[k]);
 const cols = () => (S.T1 || S.T2 || {}).cols || [];
