@@ -6,6 +6,7 @@
  * GET  ?action=sumber   → data read from the aSc PDFs + settings (import page)
  * GET  ?action=arkib    → list of past timetables;  ?action=arkib&id=…  → one past timetable
  * POST {action:'terbit', key, published, source, archive}   archive:true keeps the current one in history first
+ * POST {action:'simpanPdf', key, name, data(base64)} → saves an original aSc PDF in Drive, returns its view link
  * POST {action:'padamArkib', key, id}   {action:'namaArkib', key, id, label}   {action:'semak', key} (admin sign-in)
  *
  * The admin key is kept in Script Properties (ADMIN_KEY). Run tetapkanKunci() once.
@@ -49,6 +50,12 @@ function doPost(e) {
       writeJson_('_TERBIT', Object.assign({}, b.published, { at: at }));
       writeJson_('_SUMBER', { source: b.source || null, at: at });
       ['T1', 'T2'].forEach(function (k) { writeLessons_('JADUAL_' + k, b.published[k]); });
+    } else if (b.action === 'simpanPdf') {
+      const blob = Utilities.newBlob(Utilities.base64Decode(String(b.data || '')), 'application/pdf', String(b.name || 'timetable.pdf'));
+      const f = pdfFolder_().createFile(blob);
+      let shared = true;
+      try { f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (x) { shared = false; }
+      return json_({ ok: true, at: at, id: f.getId(), url: 'https://drive.google.com/file/d/' + f.getId() + '/view', shared: shared });
     } else if (b.action === 'semak') {
       // key already checked above
     } else if (b.action === 'namaArkib') {
@@ -115,6 +122,19 @@ function writeLessons_(name, T) {
   sh.getRange(1, 1, rows.length, rows[0].length).setNumberFormat('@').setValues(rows);
   sh.getRange(1, 1, 1, rows[0].length).setFontWeight('bold').setBackground('#0F2247').setFontColor('#FFFFFF');
   sh.setFrozenRows(1);
+}
+
+/* ---------- original PDFs (kept in a Drive folder, view-only link) ---------- */
+function pdfFolder_() {
+  const props = PropertiesService.getScriptProperties(), id = props.getProperty('PDF_FOLDER');
+  if (id) { try { return DriveApp.getFolderById(id); } catch (x) {} }
+  const f = DriveApp.createFolder('KMB Timetable Viewer — original PDFs');
+  props.setProperty('PDF_FOLDER', f.getId());
+  return f;
+}
+/** Run once after pasting this version: gives the script permission to save PDFs in Drive. */
+function izinDrive() {
+  Logger.log('Folder PDF: ' + pdfFolder_().getUrl());
 }
 
 /* ---------- history of past timetables ---------- */

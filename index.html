@@ -30,7 +30,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="kmb.css?v=11">
+<link rel="stylesheet" href="kmb.css?v=12">
 </head>
 <body>
 <div class="app">
@@ -104,9 +104,11 @@ const IC = {
 IC.tukar = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg>';
 IC.arkib = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>';
 IC.venues = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21V8l9-5 9 5v13"/><path d="M9 21v-6h6v6"/></svg>';
-const LBL = { guru: 'Teachers', kelas: 'Classes', venues: 'Venues', bilik: 'Rooms', tukar: 'Swap', arkib: 'History' };
+const LBL = { guru: 'Teachers', kelas: 'Classes', venues: 'Venues', bilik: 'Rooms', tukar: 'Swap', arkib: 'History', pdf: 'Original PDFs' };
+IC.pdf = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>';
+const hasPdfs = () => !!(P.pdfs && Object.keys(P.pdfs).some(k => Object.keys(P.pdfs[k] || {}).length));
 let pdept = '';
-let venuesPage = false;
+let venuesPage = false, pdfPage = false;
 let swapPage = false, histPage = false, swDate = null, CUR = null, PAST = null, HIST = null;
 const MQ = matchMedia('(max-width:720px)');
 let P = null, mode = 'guru', sel = '', pm = false, pq = '', cursor = new Date(), view = mem.get('kmbv.view') || (MQ.matches ? 'day' : 'week');
@@ -143,11 +145,11 @@ function spec(md, who, tk) {
 }
 
 function renderNav() {
-  const cur = m => (venuesPage ? m === 'venues' : histPage ? m === 'arkib' : swapPage ? m === 'tukar' : m === mode) ? 'aria-current="page"' : '';
-  const NAV = ['guru', 'kelas', 'venues', 'bilik', 'tukar'].concat(API ? ['arkib'] : []);
+  const cur = m => (pdfPage ? m === 'pdf' : venuesPage ? m === 'venues' : histPage ? m === 'arkib' : swapPage ? m === 'tukar' : m === mode) ? 'aria-current="page"' : '';
+  const NAV = ['guru', 'kelas', 'venues', 'bilik', 'tukar'].concat(hasPdfs() ? ['pdf'] : []).concat(API ? ['arkib'] : []);
   q('[data-nav]').innerHTML = NAV.map(m => `<button class="navbtn" type="button" data-mode="${m}" ${cur(m)}>${IC[m]}${m === 'tukar' ? 'Find a swap' : m === 'venues' ? 'Class venues' : LBL[m]}</button>`).join('');
   q('[data-bnav]').innerHTML = ['guru', 'kelas', 'venues', 'bilik', 'tukar'].map(m => `<button type="button" data-mode="${m}" ${cur(m)}>${IC[m]}${LBL[m]}</button>`).join('')
-    + `<button type="button" data-more ${histPage ? 'aria-current="page"' : ''}><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>More</button>`;
+    + `<button type="button" data-more ${histPage || pdfPage ? 'aria-current="page"' : ''}><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>More</button>`;
   const mine = mem.get('kmbv.guru.guru');
   q('[data-who]').innerHTML = `<span class="who-l">My timetable</span><span class="who-n">${esc(mine ? (V0().teachers[mine] || mine) : 'Not chosen yet')}</span>
     <span class="st"><i class="on"></i>Updated ${esc(new Date(P.at).toLocaleString('en-MY', { dateStyle: 'medium', timeStyle: 'short' }))}</span>`;
@@ -199,7 +201,8 @@ function renderView() {
 }
 function render() {
   const h = (location.hash || '').slice(1);
-  swapPage = h === 'tukar'; histPage = h === 'arkib'; venuesPage = h === 'venues';
+  swapPage = h === 'tukar'; histPage = h === 'arkib'; venuesPage = h === 'venues'; pdfPage = h === 'pdf';
+  if (pdfPage) { renderNav(); return renderPdfs(); }
   if (histPage) { renderNav(); return renderHistory(); }
   if (venuesPage) { renderNav(); return renderVenues(); }
   if (swapPage) mode = 'guru'; else if (['guru', 'kelas', 'bilik'].includes(h)) mode = h;
@@ -258,6 +261,19 @@ function renderVenues() {
   q('[data-subtitle]').innerHTML = '<span>West Wing, East Wing and Cabin · June 2026 – July 2027</span>';
   window.KMBVenues.render(q('[data-content]'), { openClass: c => { mem.set('kmbv.guru.kelas', c); location.hash = 'kelas'; } });
 }
+/* ---------- original aSc PDFs (kept in Drive by the admin when publishing) ---------- */
+function renderPdfs() {
+  q('[data-ctl]').hidden = true;
+  q('[data-title]').textContent = 'Original PDFs';
+  q('[data-subtitle]').innerHTML = `${PAST ? `<span class="pill bad">History: ${esc(PAST.label)}</span>` : ''}<span>The aSc timetables exactly as the Timetable Unit issued them — check any lesson against the source.</span>`;
+  const KIND = [['t', 'Teachers'], ['c', 'Classes (students)'], ['v', 'Venues']];
+  const ks = Object.keys(P.pdfs || {}).sort();
+  const box = k => { const f = P.pdfs[k] || {}, src = P[k] && P[k].source;
+    return `<section class="pdfset"><h3>${esc(k)}${src ? ` <small>${esc(src)}</small>` : ''}</h3><div class="pdfrow">${KIND.filter(([x]) => f[x]).map(([x, lab]) =>
+      `<a class="pdfcard" href="${esc(f[x].url)}" target="_blank" rel="noopener"><span class="mic">${IC.pdf}</span><span><b>${lab}</b><small>${esc(f[x].name)}</small></span><span class="go">Open ↗</span></a>`).join('')}</div></section>`; };
+  q('[data-content]').innerHTML = ks.length ? `<div class="pdfs">${ks.map(box).join('')}<p class="legend">The PDFs open in Google Drive (view only).</p></div>`
+    : '<div class="empty"><b>No original PDFs yet</b>They appear here after the admin publishes a timetable with its PDFs.</div>';
+}
 /* ---------- More menu (phone): the links that live in the sidebar on a computer ---------- */
 function openMore() {
   const it = (ic, b, sm, attr) => `<${attr.startsWith('href') ? 'a' : 'button type="button"'} class="mitem" ${attr}><span class="mic">${ic}</span><span><b>${b}</b><small>${sm}</small></span></${attr.startsWith('href') ? 'a' : 'button'}>`;
@@ -265,6 +281,7 @@ function openMore() {
   const lock = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
   const plus = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg>';
   q('[data-layer]').innerHTML = `<div class="scrim msheet" data-morescrim><div class="dlg" role="dialog" aria-label="More"><div class="dlg-h"><h3>More</h3><button class="x" type="button" data-moreclose aria-label="Close">✕</button></div>
+    ${hasPdfs() ? it(IC.pdf, 'Original PDFs', 'The aSc timetables as issued', 'data-mgo="pdf"') : ''}
     ${API ? it(IC.arkib, 'History', 'Past timetables', 'data-mgo="arkib"') : ''}
     ${standalone ? '' : it(plus, 'Add to home screen', 'Open the timetable like an app', 'data-install')}
     ${it(lock, 'Admin sign in', 'Timetable admin only', 'href="admin.html"')}

@@ -77,3 +77,9 @@ Di halaman admin, menu **History** membolehkan nama jadual lama ditukar atau dib
 - Setiap kali Yani Publish, tab **JADUAL_T1** dan **JADUAL_T2** dalam Google Sheet dikemas kini. Setiap baris ialah satu kelas, untuk semakan atau tapisan.
 - Selepas menukar `Code.gs`, pergi ke **Deploy ▸ Manage deployments ▸ Edit ▸ New version** supaya URL kekal sama.
 - Pratonton WhatsApp disimpan dalam cache. Untuk lihat gambar kecil yang baharu, kongsi pautan dengan `?v=2` di hujungnya.
+
+## PDF asal (Original PDFs)
+- Semasa upload, masukkan juga **Classes PDF** dan **Venue PDF** (pilihan) di bawah Teachers PDF.
+- Bila tekan **Publish**, ketiga-tiga PDF disimpan dalam folder Google Drive "KMB Timetable Viewer — original PDFs" (view only), dan cikgu boleh buka dari menu **Original PDFs** (telefon: More ▸ Original PDFs).
+- Kali pertama selepas kemas kini Code.gs: jalankan fungsi `izinDrive` sekali di Apps Script dan benarkan akses Google Drive.
+- Jadual lama dalam History kekal dengan PDF asalnya sendiri.

@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="kmb.css?v=11">
+<link rel="stylesheet" href="kmb.css?v=12">
 <style>
 .tslots{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
 .slot h3{display:flex;align-items:center;gap:10px}
@@ -134,6 +134,7 @@ function built() {
   for (const k of TKS()) out[k] = A.assemble(S[k], { groups: S.groups, fullNames: S.fullNames, roomMap: S.roomMap || {}, dept: S.dept || {} });
   if (!out.T1 && out.T2) { out.T1 = out.T2; delete out.T2; }
   out.label = S.label || (S.T1 || S.T2).title || 'Timetable';
+  out.pdfs = {}; for (const k of TKS()) if (S.pdfs && S.pdfs[k] && Object.keys(S.pdfs[k]).length) out.pdfs[k] = S.pdfs[k];
   return out;
 }
 
@@ -162,7 +163,8 @@ function slotHTML(k) {
   let h = `<div class="card slot"><h3><span class="tag${k === 'T2' ? ' t2' : ''}">${k}</span>${ex ? esc(ex.title || k) : k === 'T1' ? 'Timetable 1' : 'Timetable 2 (optional)'}</h3>
     <div class="cs">${k === 'T1' ? 'The timetable for T1 weeks. If KMB uses only one timetable, upload it here.' : 'The timetable for T2 weeks. Leave empty if there is only one timetable.'}</div>
     ${drop('t', 'Teachers PDF', 'aSc ▸ Print ▸ Teachers — one teacher per page', f.t ? f.t + ' · ' + ex.stats.pages + ' pages' : '')}
-    ${ex ? drop('c', 'Classes PDF (optional)', 'Adds rooms that are only shown on the class pages', f.c || '') : ''}`;
+    ${ex ? drop('c', 'Classes PDF (optional)', 'Class (student) timetables — shared with teachers as the original', f.c || '') : ''}
+    ${ex ? drop('v', 'Venue PDF (optional)', 'Room timetables — shared with teachers as the original', f.v || '') : ''}`;
   if (ex) {
     h += `<div class="stats"><span class="pill t">${ex.stats.teachers} teachers</span><span class="pill">${ex.stats.rows} lessons</span><span class="pill">${new Set(ex.rows.flatMap(r => r.classes)).size} classes</span><span class="pill">${ex.stats.rooms} rooms</span>${ex.warnings.length ? `<span class="pill bad">${ex.warnings.length} to check</span>` : '<span class="pill ok">All pages read</span>'}</div>`;
     if (ex.warnings.length) h += `<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700;font-size:13px">Show what to check</summary><ul class="warnlist" style="margin-top:8px">${ex.warnings.map(w => `<li>${esc(w)}</li>`).join('')}</ul></details>`;
@@ -312,7 +314,13 @@ async function readPdf(file, k, kind) {
   return pages;
 }
 const RAW = {};   // pages of this session (needed to re-read with a classes PDF)
+const FILES = {}; // original PDF files chosen in this session (uploaded to Drive when publishing)
 async function onFile(k, kind, file) {
+  S.pdfs = S.pdfs || {};
+  if (kind === 'v') {   // venue PDF: not read, only shared with teachers
+    FILES[k] = FILES[k] || {}; FILES[k].v = file; S.pdfs[k] = S.pdfs[k] || {}; delete S.pdfs[k].v;
+    S.files[k] = Object.assign(S.files[k] || {}, { v: file.name }); save(); render(); toast('Venue PDF added — it is shared when you publish'); return;
+  }
   try {
     const pages = await readPdf(file, k, kind);
     RAW[k] = RAW[k] || {}; RAW[k][kind] = pages;
@@ -323,7 +331,9 @@ async function onFile(k, kind, file) {
     }
     if (kind === 'c' && !RAW[k].t) { toast('Upload the Teachers PDF again in this session, then the Classes PDF'); render(); return; }
     S[k] = A.build(RAW[k].t, RAW[k].c || []);
-    S.files[k] = Object.assign(S.files[k] || {}, { [kind]: file.name }); if (kind === 't') delete S.files[k].c;
+    S.files[k] = Object.assign(S.files[k] || {}, { [kind]: file.name }); if (kind === 't') { delete S.files[k].c; delete S.files[k].v; }
+    FILES[k] = kind === 't' ? { t: file } : Object.assign(FILES[k] || {}, { [kind]: file });
+    if (kind === 't') S.pdfs[k] = {}; else { S.pdfs[k] = S.pdfs[k] || {}; delete S.pdfs[k][kind]; }
     const lab = S[k].cols.map(c => c.label).join('|');
     if (!S.groups.length || (S.groupCols && S.groupCols !== lab) || S.groups.some(g => g.times && g.times.length !== S[k].cols.length)) {
       const old = S.groups; S.groups = A.defaultGroups(S[k].cols);
@@ -398,10 +408,26 @@ async function publish() {
     const lab = q('#plab').value.trim(); if (nw && !lab) { q('#plab').focus(); return toast('Give the new timetable a name'); }
     const old = nw ? q('#pold').value.trim() : ''; S.label = lab || def; q('[data-layer]').innerHTML = ''; doPublish(nw, old); };
 }
+const b64 = file => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(file); });
+async function uploadPdfs() {
+  S.pdfs = S.pdfs || {};
+  const todo = [];
+  for (const k of TKS()) for (const kind of ['t', 'c', 'v']) if (FILES[k] && FILES[k][kind] && !(S.pdfs[k] && S.pdfs[k][kind])) todo.push([k, kind]);
+  let noShare = false;
+  for (let i = 0; i < todo.length; i++) {
+    const [k, kind] = todo[i], file = FILES[k][kind];
+    toast(`Saving original PDF ${i + 1} of ${todo.length}…`);
+    const j = await api('POST', { action: 'simpanPdf', key: getKey(), name: file.name, data: await b64(file) });
+    S.pdfs[k] = S.pdfs[k] || {}; S.pdfs[k][kind] = { name: file.name, url: j.url };
+    if (j.shared === false) noShare = true;
+  }
+  if (noShare) toast('PDFs saved, but Drive did not allow "anyone with the link". Share the folder in Google Drive.');
+}
 async function doPublish(archive, oldLabel) {
   qa('[data-pub]').forEach(b => b.disabled = true);
   try {
-    const src = { T1: S.T1, T2: S.T2, files: S.files, rotation: S.rotation, groups: S.groups, fullNames: S.fullNames, roomMap: S.roomMap || {}, dept: S.dept || {}, label: S.label };
+    try { await uploadPdfs(); } catch (e) { if (/unknown action/i.test(e.message)) toast('Original PDFs not saved — update Code.gs first'); else throw e; }
+    const src = { T1: S.T1, T2: S.T2, files: S.files, pdfs: S.pdfs || {}, rotation: S.rotation, groups: S.groups, fullNames: S.fullNames, roomMap: S.roomMap || {}, dept: S.dept || {}, label: S.label };
     const j = await api('POST', { action: 'terbit', key: getKey(), published: built(), source: src, archive, archiveLabel: oldLabel || '' });
     dirty = false; pubAt = j.at; mem.set('kmbv.admin', JSON.stringify(S)); mem.set('kmbv.dirty', ''); status();
     toast(archive ? 'Published — the previous timetable is now in History' : 'Published — teachers can see it now');
@@ -431,7 +457,7 @@ document.addEventListener('click', e => {
   if (t.closest('[data-reload]')) { if (!dirty || confirm('Replace this draft with the published version?')) loadPublished(false); return; }
   if (t.closest('[data-clear]')) { if (confirm('Clear the PDFs and settings in this draft?')) { S = empty(); save(); render(); } return; }
   if (t.closest('[data-close]') || t.matches('[data-scrim]')) { q('[data-layer]').innerHTML = ''; return; }
-  const rm = t.closest('[data-rm]'); if (rm) { const k = rm.dataset.rm; if (confirm(`Remove ${k}?`)) { S[k] = null; delete S.files[k]; delete RAW[k]; save(); render(); } return; }
+  const rm = t.closest('[data-rm]'); if (rm) { const k = rm.dataset.rm; if (confirm(`Remove ${k}?`)) { S[k] = null; delete S.files[k]; delete RAW[k]; delete FILES[k]; if (S.pdfs) delete S.pdfs[k]; save(); render(); } return; }
   const see = t.closest('[data-see]'); if (see) { pv.force = S.T2 ? see.dataset.see : 'date'; mode = 'preview'; render(); return; }
   if (t.closest('[data-badd]')) { S.rotation.breaks.push({ name: 'Mid-term break', from: '', to: '' }); save(); rRot(); return; }
   const bd = t.closest('[data-bdel]'); if (bd) { S.rotation.breaks.splice(+bd.dataset.bdel, 1); save(); rRot(); return; }
