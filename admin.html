@@ -331,9 +331,9 @@ async function onFile(k, kind, file) {
     }
     if (kind === 'c' && !RAW[k].t) { toast('Upload the Teachers PDF again in this session, then the Classes PDF'); render(); return; }
     S[k] = A.build(RAW[k].t, RAW[k].c || []);
-    S.files[k] = Object.assign(S.files[k] || {}, { [kind]: file.name }); if (kind === 't') { delete S.files[k].c; delete S.files[k].v; }
-    FILES[k] = kind === 't' ? { t: file } : Object.assign(FILES[k] || {}, { [kind]: file });
-    if (kind === 't') S.pdfs[k] = {}; else { S.pdfs[k] = S.pdfs[k] || {}; delete S.pdfs[k][kind]; }
+    S.files[k] = Object.assign(S.files[k] || {}, { [kind]: file.name }); if (kind === 't') delete S.files[k].c;
+    FILES[k] = kind === 't' ? { t: file, v: (FILES[k] || {}).v } : Object.assign(FILES[k] || {}, { [kind]: file });
+    if (kind === 't') S.pdfs[k] = S.pdfs[k] && S.pdfs[k].v ? { v: S.pdfs[k].v } : {}; else { S.pdfs[k] = S.pdfs[k] || {}; delete S.pdfs[k][kind]; }
     const lab = S[k].cols.map(c => c.label).join('|');
     if (!S.groups.length || (S.groupCols && S.groupCols !== lab) || S.groups.some(g => g.times && g.times.length !== S[k].cols.length)) {
       const old = S.groups; S.groups = A.defaultGroups(S[k].cols);
