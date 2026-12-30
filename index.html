@@ -252,6 +252,16 @@ const addD = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 const dkey = d => d.toLocaleDateString('en-MY', { weekday: 'short', day: 'numeric', month: 'short' });
 const dms = d => `${DAYS_MS[(d.getDay() + 6) % 7]} ${d.getDate()}/${d.getMonth() + 1}`;
 const tkAt = date => { const r = window.KMBJ.weekType(P.rotation, date); return r === null ? null : r.break ? null : (P[r] ? r : 'T1'); };
+/* a lesson is "split" (combo) when, at the same time, part of the same class has another subject with other teachers,
+   e.g. S25F: Digital Society (half) / Business Management (other half). Such a lesson can't be swapped 1-to-1. */
+function splitOf(tkx, wd, s, e, rows) {
+  const mt = new Set(rows.flatMap(r => r.teachers)), mc = new Set(rows.flatMap(r => r.classes)), seen = new Set(), out = [];
+  P[tkx].lessons.forEach(l => { if (l.d !== wd || !(l.s < e && s < l.e)) return;
+    l.rows.forEach(r => { if (rows.includes(r) || r.teachers.some(t => mt.has(t)) || !r.classes.some(c => mc.has(c))) return;
+      const k = r.subj + '|' + r.teachers.join(','); if (!seen.has(k)) { seen.add(k); out.push(r); } }); });
+  return out;
+}
+const LUNCH = wd => wd === 4 ? [750, 900] : [810, 900];   // Mon–Thu 1:30–3:00 pm, Fri 12:30–3:00 pm
 function busy(t, date, s, e) { const tk = tkAt(date); if (!tk) return false; const wd = (date.getDay() + 6) % 7;
   return P[tk].lessons.some(l => l.d === wd && l.s < e && s < l.e && l.rows.some(r => r.teachers.includes(t))); }
 /* ---------- class venues map (venues.js) ---------- */
@@ -349,6 +359,7 @@ function openSwap(tk, li, onDate) {
   const mine = L.rows.filter(r => r.teachers.includes(me)); if (!mine.length) return;
   const C = [...new Set(mine.flatMap(r => r.classes))].sort().join('/');
   const date = onDate || addD(V.mondayOf(cursor), L.d), today = new Date(new Date().toDateString());
+  const split = splitOf(tk, L.d, L.s, L.e, mine);
   const nm = t => T.teachers[t] || t;
   const out = [];
   for (let i = 0; i < 14; i++) {
@@ -356,8 +367,9 @@ function openSwap(tk, li, onDate) {
     const tk2 = tkAt(D); if (!tk2) continue;
     P[tk2].lessons.forEach(L2 => {
       if (L2.d !== wd) return;
-      for (const r of L2.rows) {
+      for (const r of split.length ? [] : L2.rows) {
         if (r.teachers.includes(me) || r.classes.slice().sort().join('/') !== C) continue;
+        if (splitOf(tk2, wd, L2.s, L2.e, [r]).length) continue;   // their lesson is a combo too
         if (+D === +date && L2.s < L.e && L.s < L2.e) continue;
         if (+D === +today && L2.s <= new Date().getHours() * 60 + new Date().getMinutes()) continue;   // already started
         for (const x of r.teachers) {
@@ -397,7 +409,7 @@ function openSwap(tk, li, onDate) {
   for (let i = 0; i < 14 && mk.length < 12; i++) {
     const D = addD(V.mondayOf(date), i), wd = (D.getDay() + 6) % 7; if (wd > 4 || D < today || +D === +date) continue;
     const tk3 = tkAt(D); if (!tk3) continue;
-    const busyT = P[tk3].lessons.filter(l => l.d === wd && l.rows.some(r => r.teachers.includes(me) || r.classes.some(c => classes.includes(c)))).map(l => [l.s, l.e]).sort((a, b) => a[0] - b[0]);
+    const busyT = [LUNCH(wd)].concat(P[tk3].lessons.filter(l => l.d === wd && l.rows.some(r => r.teachers.includes(me) || r.classes.some(c => classes.includes(c)))).map(l => [l.s, l.e])).sort((a, b) => a[0] - b[0]);
     let t0 = +D === +today ? Math.max(dayStart, Math.ceil((new Date().getHours() * 60 + new Date().getMinutes()) / 10) * 10) : dayStart;
     for (const [s0, e0] of busyT.concat([[dayEnd, dayEnd]])) { if (s0 - t0 >= dur) mk.push({ D, s: t0, e: s0, tk: tk3 }); t0 = Math.max(t0, e0); }
   }
@@ -416,7 +428,7 @@ function openSwap(tk, li, onDate) {
   q('[data-layer]').innerHTML = `<div class="scrim" data-swscrim><div class="dlg" role="dialog" aria-label="Swap this lesson"><div class="dlg-h"><h3>Swap this lesson</h3><button class="x" type="button" data-swclose aria-label="Close">✕</button></div>
     <div class="sw-me" style="--c:${V.colorOf(mine[0].subj)}"><b>${esc(mySubj)} · ${esc(C)}</b><span>${esc(dkey(date))} · ${hm(L.s)}–${hm(L.e)}${P.T2 ? ' · ' + tk : ''}</span></div>
     <p>Teachers of <b>${esc(C)}</b> this week and next week. A swap works when they are free at your time and you are free at theirs. Agree with them first, then tell the class — the published timetable does not change.</p>
-    ${out.length ? avoidHTML : `<div class="empty" style="padding:18px"><b>No other teacher teaches ${esc(C)} as this group</b>${C.includes('/') ? 'This is a combined (combo) group. A swap only works with a lesson that has exactly the same students, so neither a direct nor a 3-way swap is possible.' : 'No other lessons of this class in these two weeks.'}${mk.length ? ' See Make-up time below to move the lesson instead.' : ''}</div>`}
+    ${out.length ? avoidHTML : `<div class="empty" style="padding:18px"><b>${split.length ? `${esc(C)} is a combo class at this time` : `No other teacher teaches ${esc(C)} as this group`}</b>${split.length ? `At the same time part of ${esc(C)} has ${esc(split.map(r => r.subj + ' (' + r.teachers.map(nm).join(', ') + ')').join(', '))}. Swapping would put the whole class with one teacher while the other half still has the other subject, so a direct or 3-way swap is not possible.` : C.includes('/') ? 'This is a combined (combo) group. A swap only works with a lesson that has exactly the same students, so neither a direct nor a 3-way swap is possible.' : 'No other lessons of this class in these two weeks.'}${mk.length ? ' See Make-up time below to move the lesson instead.' : ''}</div>`}
     ${!out.length ? '' : ok.length ? `<h4 class="sw-h">${ok.length} possible swap${ok.length > 1 ? 's' : ''}${nh ? ` <small>· ${nh} hidden</small>` : ''}</h4>${ok.map(row).join('')}` : `<div class="empty" style="padding:18px"><b>No direct swap found</b>${nh ? `${nh} hidden by your choices above. ` : ''}${tri2.length ? 'See the 3-way swaps below.' : mk.length ? 'See Make-up time below.' : 'No free time found.'}</div>`}
     ${triHTML}
     ${mkHTML}

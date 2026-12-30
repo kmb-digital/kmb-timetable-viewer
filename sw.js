@@ -1,5 +1,5 @@
 /* KMB Timetable Viewer — app shell cache only (never caches Apps Script data) */
-const C = 'kmbv-v14';
+const C = 'kmbv-v15';
 const SHELL = ['./', 'index.html', 'kmb.css?v=11', 'view.js?v=1', 'rot.js?v=1', 'config.js?v=2', 'logo.webp', 'icon-192.png?v=2'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
